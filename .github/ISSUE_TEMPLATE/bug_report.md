@@ -1,26 +1,28 @@
 ---
 name: Bug report
-about: Create a report to help us improve
-title: ''
+about: Report a reproducible problem in the atlas or its data tools
+title: ""
 labels: bug
-assignees: ''
+assignees: ""
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+## What happened?
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. See error
+Describe the problem and what you expected to happen.
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+## Steps to reproduce
 
-**Environment**
-- OS: [e.g. macOS 26.4.1, Windows 11, Ubuntu 24.04.4]
-- Version: [e.g. 1.0.0]
+1.
+2.
+3.
 
-**Additional context**
-Add any other context or screenshots here.
+## Context
+
+- Component (browser, API, ingestion, analytics, validation):
+- Operating system:
+- Python or browser version, if relevant:
+- Release ID or fixture used (do not attach private or restricted data):
+
+## Additional details
+
+Include relevant error messages or screenshots. Remove credentials and personal information before posting.

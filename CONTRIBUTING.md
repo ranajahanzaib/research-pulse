@@ -1,46 +1,27 @@
-## Contributing
+# Contributing
 
-We welcome contributions of all kinds to improve this project! Here's how you can get involved:
+Contributions to Research Frontier Atlas are welcome. Issues and pull requests should describe the problem, the proposed change, and any data or methodological assumptions involved.
 
-1. **Fork the Repository**: Start by forking the repository to your GitHub account.
+## Development setup
 
-2. **Clone Your Fork**: Clone the forked repository to your local machine:
+The frontend uses Next.js, React, TypeScript, and pnpm. From the repository root:
 
-   ```bash
-   git clone <repo_url>
-   cd repo_dir
-   ```
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-3. **Create a Branch**: Create a new branch for your feature or bug fix:
+Then open `http://localhost:4173`. Python 3 is used by the API and data pipelines. Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` for frontend checks.
 
-   ```bash
-   git checkout -b feature-name
-   ```
+## Change guidelines
 
-4. **Make Changes**: Make your changes to the codebase. Be sure to follow existing code style and conventions.
+- Preserve source provenance, corpus definitions, units, and denominators with data and metrics.
+- Keep synthetic fixture records clearly identified and separate from observed records.
+- Represent unavailable data as missing; do not substitute zero without a documented reason.
+- Keep network acquisition bounded and make output paths explicit.
+- Document methodological assumptions and user-visible limitations.
+- Include focused tests for behavior changes and update documentation when behavior or data formats change.
 
-5. **Commit Changes**: Commit your changes with a clear and descriptive message:
+## Pull requests
 
-   ```bash
-   git commit -m "Add detailed description of the changes"
-   ```
-
-6. **Push Changes**: Push your changes to your fork:
-
-   ```bash
-   git push origin feature-name
-   ```
-
-7. **Submit a Pull Request**: Open a pull request from your branch to the main repository's branch. Include a detailed description of your changes and the problem they solve.
-
-8. **Review and Feedback**: Participate in the review process. Make any requested changes, and your contribution will be merged!
-
-### Guidelines
-
-- Ensure your code follows the existing style and conventions.
-- Include tests for any new functionality or bug fixes.
-- Write clear, concise commit messages and pull request descriptions.
-
-### Issues
-
-Feel free to report bugs or suggest enhancements by creating an issue. Be sure to include detailed information about the problem and, if possible, steps to reproduce it.
+Use a clear title and summarize the user-visible change, implementation approach, and validation performed. Include screenshots for visual changes and describe any effects on existing release formats. Do not include API credentials, private data, or generated research releases in a contribution.

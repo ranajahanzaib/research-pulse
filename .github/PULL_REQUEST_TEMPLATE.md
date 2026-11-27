@@ -1,10 +1,15 @@
-Fixes #<issue_number_goes_here>
+## Summary
 
-> It's a good idea to open an issue first for discussion.
+Describe the user-visible change and its motivation.
 
-**Description**
-A brief summary of what this PR does and why.
+## Data and methodology
 
-- [ ] Tests pass
-- [ ] README updated if needed
-- [ ] No breaking changes (or described below)
+Describe effects on provenance, corpus definitions, metrics, or release formats. Write “No change” when not applicable.
+
+## Validation
+
+List the checks performed and any relevant results.
+
+## Screenshots
+
+Include screenshots for browser interface changes, when applicable.
