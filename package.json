@@ -1,0 +1,12 @@
+{
+  "name": "research-frontier-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.6.3",
+  "scripts": {
+    "dev": "pnpm --filter @research-frontier-atlas/web dev",
+    "build": "pnpm --filter @research-frontier-atlas/web build",
+    "lint": "pnpm --filter @research-frontier-atlas/web lint",
+    "typecheck": "pnpm --filter @research-frontier-atlas/web typecheck"
+  }
+}
