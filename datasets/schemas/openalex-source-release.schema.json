@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://research-frontier-atlas.local/schemas/openalex-source-release-1.0.0.json",
+  "title": "Bounded normalized OpenAlex acquisition",
+  "type": "object",
+  "required": ["release_id", "source", "corpus", "synthetic", "works"],
+  "properties": {
+    "release_id": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "corpus": {"type": "string", "minLength": 1},
+    "synthetic": {"type": "boolean"},
+    "retrieved_at": {"type": ["string", "null"]},
+    "requested_limit": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "records_returned": {"type": "integer", "minimum": 0},
+    "api_population_count": {"type": ["integer", "null"], "minimum": 0},
+    "works": {"type": "array", "items": {"type": "object"}}
+  }
+}

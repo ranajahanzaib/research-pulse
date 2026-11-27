@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://research-frontier-atlas.local/schemas/atlas-release-1.0.0.json",
+  "title": "Research Frontier Atlas release",
+  "type": "object",
+  "required": ["schema_version", "release_id", "source", "corpus", "synthetic", "position_method", "topics", "coverage", "quality", "notice"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "release_id": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "corpus": {"type": "string", "minLength": 1},
+    "synthetic": {"type": "boolean"},
+    "position_method": {"type": "string", "minLength": 1},
+    "generated_at": {"type": ["string", "null"]},
+    "source_retrieved_at": {"type": ["string", "null"]},
+    "source_population_count_context": {"type": ["integer", "null"], "minimum": 0},
+    "year_range": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+    "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}},
+    "works": {"type": "array", "items": {"type": "object"}},
+    "coverage": {"type": "object"},
+    "quality": {"type": "object"},
+    "notice": {"type": "string"}
+  },
+  "$defs": {
+    "topic": {
+      "type": "object",
+      "required": ["id", "name", "field", "color", "papers", "share", "growth", "x", "y"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "field": {"type": "string", "minLength": 1},
+        "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+        "papers": {"type": "integer", "minimum": 0},
+        "share": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "growth": {"type": ["number", "null"]},
+        "x": {"type": "number", "minimum": 0, "maximum": 100},
+        "y": {"type": "number", "minimum": 0, "maximum": 100},
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["year", "papers", "release_share"],
+            "properties": {
+              "year": {"type": "integer"},
+              "papers": {"type": "integer", "minimum": 0},
+              "release_share": {"type": "number", "minimum": 0, "maximum": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

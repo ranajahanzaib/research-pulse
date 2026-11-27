@@ -1,0 +1,572 @@
+{
+  "schema_version": "1.0.0",
+  "release_id": "fixture-v1",
+  "corpus": "Synthetic deterministic interface fixture; not observed academic data",
+  "synthetic": true,
+  "source": "generated local fixture",
+  "position_method": "Hand-set deterministic interface layout; not semantic coordinates.",
+  "year_range": [
+    2018,
+    2025
+  ],
+  "coverage": {
+    "topics_total": 10,
+    "topics_in_atlas": 10
+  },
+  "quality": {
+    "fixture_values": true
+  },
+  "topics": [
+    {
+      "id": "cs-ml",
+      "name": "Machine learning",
+      "field": "Computer science",
+      "color": "#66d9cc",
+      "papers": 1284,
+      "share": 0.142,
+      "growth": 0.24,
+      "x": 20,
+      "y": 28,
+      "size": 1.1,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 1035,
+          "release_share": 0.114516
+        },
+        {
+          "year": 2019,
+          "papers": 1087,
+          "release_share": 0.12031
+        },
+        {
+          "year": 2020,
+          "papers": 1126,
+          "release_share": 0.124605
+        },
+        {
+          "year": 2021,
+          "papers": 1161,
+          "release_share": 0.12847
+        },
+        {
+          "year": 2022,
+          "papers": 1194,
+          "release_share": 0.132081
+        },
+        {
+          "year": 2023,
+          "papers": 1225,
+          "release_share": 0.135514
+        },
+        {
+          "year": 2024,
+          "papers": 1255,
+          "release_share": 0.138811
+        },
+        {
+          "year": 2025,
+          "papers": 1284,
+          "release_share": 0.142
+        }
+      ]
+    },
+    {
+      "id": "cs-llm",
+      "name": "Language models",
+      "field": "Computer science",
+      "color": "#66d9cc",
+      "papers": 721,
+      "share": 0.08,
+      "growth": 0.62,
+      "x": 28,
+      "y": 19,
+      "size": 0.83,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 445,
+          "release_share": 0.049383
+        },
+        {
+          "year": 2019,
+          "papers": 493,
+          "release_share": 0.054696
+        },
+        {
+          "year": 2020,
+          "papers": 534,
+          "release_share": 0.059298
+        },
+        {
+          "year": 2021,
+          "papers": 574,
+          "release_share": 0.063665
+        },
+        {
+          "year": 2022,
+          "papers": 612,
+          "release_share": 0.067885
+        },
+        {
+          "year": 2023,
+          "papers": 649,
+          "release_share": 0.072001
+        },
+        {
+          "year": 2024,
+          "papers": 685,
+          "release_share": 0.076034
+        },
+        {
+          "year": 2025,
+          "papers": 721,
+          "release_share": 0.08
+        }
+      ]
+    },
+    {
+      "id": "phys-quantum",
+      "name": "Quantum computing",
+      "field": "Physics",
+      "color": "#a88aff",
+      "papers": 428,
+      "share": 0.047,
+      "growth": 0.31,
+      "x": 68,
+      "y": 24,
+      "size": 0.78,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 327,
+          "release_share": 0.035878
+        },
+        {
+          "year": 2019,
+          "papers": 341,
+          "release_share": 0.037467
+        },
+        {
+          "year": 2020,
+          "papers": 356,
+          "release_share": 0.039056
+        },
+        {
+          "year": 2021,
+          "papers": 370,
+          "release_share": 0.040644
+        },
+        {
+          "year": 2022,
+          "papers": 385,
+          "release_share": 0.042233
+        },
+        {
+          "year": 2023,
+          "papers": 399,
+          "release_share": 0.043822
+        },
+        {
+          "year": 2024,
+          "papers": 414,
+          "release_share": 0.045411
+        },
+        {
+          "year": 2025,
+          "papers": 428,
+          "release_share": 0.047
+        }
+      ]
+    },
+    {
+      "id": "phys-material",
+      "name": "Quantum materials",
+      "field": "Physics",
+      "color": "#a88aff",
+      "papers": 356,
+      "share": 0.039,
+      "growth": 0.18,
+      "x": 77,
+      "y": 35,
+      "size": 0.72,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 302,
+          "release_share": 0.033051
+        },
+        {
+          "year": 2019,
+          "papers": 308,
+          "release_share": 0.03375
+        },
+        {
+          "year": 2020,
+          "papers": 316,
+          "release_share": 0.03455
+        },
+        {
+          "year": 2021,
+          "papers": 323,
+          "release_share": 0.035393
+        },
+        {
+          "year": 2022,
+          "papers": 331,
+          "release_share": 0.036265
+        },
+        {
+          "year": 2023,
+          "papers": 339,
+          "release_share": 0.03716
+        },
+        {
+          "year": 2024,
+          "papers": 348,
+          "release_share": 0.038072
+        },
+        {
+          "year": 2025,
+          "papers": 356,
+          "release_share": 0.039
+        }
+      ]
+    },
+    {
+      "id": "bio-genomics",
+      "name": "Genomics",
+      "field": "Biology",
+      "color": "#79d78e",
+      "papers": 916,
+      "share": 0.101,
+      "growth": 0.12,
+      "x": 72,
+      "y": 70,
+      "size": 0.92,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 818,
+          "release_share": 0.090179
+        },
+        {
+          "year": 2019,
+          "papers": 827,
+          "release_share": 0.091226
+        },
+        {
+          "year": 2020,
+          "papers": 840,
+          "release_share": 0.092585
+        },
+        {
+          "year": 2021,
+          "papers": 853,
+          "release_share": 0.094093
+        },
+        {
+          "year": 2022,
+          "papers": 868,
+          "release_share": 0.095707
+        },
+        {
+          "year": 2023,
+          "papers": 883,
+          "release_share": 0.097405
+        },
+        {
+          "year": 2024,
+          "papers": 899,
+          "release_share": 0.099172
+        },
+        {
+          "year": 2025,
+          "papers": 916,
+          "release_share": 0.101
+        }
+      ]
+    },
+    {
+      "id": "bio-protein",
+      "name": "Protein design",
+      "field": "Biology",
+      "color": "#79d78e",
+      "papers": 307,
+      "share": 0.034,
+      "growth": 0.55,
+      "x": 82,
+      "y": 61,
+      "size": 0.69,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 198,
+          "release_share": 0.021935
+        },
+        {
+          "year": 2019,
+          "papers": 221,
+          "release_share": 0.024479
+        },
+        {
+          "year": 2020,
+          "papers": 238,
+          "release_share": 0.026364
+        },
+        {
+          "year": 2021,
+          "papers": 253,
+          "release_share": 0.028061
+        },
+        {
+          "year": 2022,
+          "papers": 268,
+          "release_share": 0.029646
+        },
+        {
+          "year": 2023,
+          "papers": 281,
+          "release_share": 0.031153
+        },
+        {
+          "year": 2024,
+          "papers": 294,
+          "release_share": 0.0326
+        },
+        {
+          "year": 2025,
+          "papers": 307,
+          "release_share": 0.034
+        }
+      ]
+    },
+    {
+      "id": "climate",
+      "name": "Climate adaptation",
+      "field": "Earth sciences",
+      "color": "#55c9b1",
+      "papers": 545,
+      "share": 0.06,
+      "growth": 0.27,
+      "x": 49,
+      "y": 73,
+      "size": 0.8,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 429,
+          "release_share": 0.047244
+        },
+        {
+          "year": 2019,
+          "papers": 449,
+          "release_share": 0.049458
+        },
+        {
+          "year": 2020,
+          "papers": 467,
+          "release_share": 0.051375
+        },
+        {
+          "year": 2021,
+          "papers": 483,
+          "release_share": 0.053194
+        },
+        {
+          "year": 2022,
+          "papers": 499,
+          "release_share": 0.054953
+        },
+        {
+          "year": 2023,
+          "papers": 515,
+          "release_share": 0.056667
+        },
+        {
+          "year": 2024,
+          "papers": 530,
+          "release_share": 0.058348
+        },
+        {
+          "year": 2025,
+          "papers": 545,
+          "release_share": 0.06
+        }
+      ]
+    },
+    {
+      "id": "medicine",
+      "name": "Precision medicine",
+      "field": "Medicine",
+      "color": "#ff897f",
+      "papers": 802,
+      "share": 0.089,
+      "growth": 0.16,
+      "x": 34,
+      "y": 68,
+      "size": 0.86,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 691,
+          "release_share": 0.076724
+        },
+        {
+          "year": 2019,
+          "papers": 707,
+          "release_share": 0.078478
+        },
+        {
+          "year": 2020,
+          "papers": 723,
+          "release_share": 0.080232
+        },
+        {
+          "year": 2021,
+          "papers": 739,
+          "release_share": 0.081985
+        },
+        {
+          "year": 2022,
+          "papers": 754,
+          "release_share": 0.083739
+        },
+        {
+          "year": 2023,
+          "papers": 770,
+          "release_share": 0.085493
+        },
+        {
+          "year": 2024,
+          "papers": 786,
+          "release_share": 0.087246
+        },
+        {
+          "year": 2025,
+          "papers": 802,
+          "release_share": 0.089
+        }
+      ]
+    },
+    {
+      "id": "chem-catalysis",
+      "name": "Catalysis",
+      "field": "Chemistry",
+      "color": "#f3aa66",
+      "papers": 617,
+      "share": 0.068,
+      "growth": 0.09,
+      "x": 52,
+      "y": 47,
+      "size": 0.79,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 566,
+          "release_share": 0.062385
+        },
+        {
+          "year": 2019,
+          "papers": 572,
+          "release_share": 0.063046
+        },
+        {
+          "year": 2020,
+          "papers": 579,
+          "release_share": 0.063801
+        },
+        {
+          "year": 2021,
+          "papers": 586,
+          "release_share": 0.064596
+        },
+        {
+          "year": 2022,
+          "papers": 594,
+          "release_share": 0.065419
+        },
+        {
+          "year": 2023,
+          "papers": 601,
+          "release_share": 0.066263
+        },
+        {
+          "year": 2024,
+          "papers": 609,
+          "release_share": 0.067124
+        },
+        {
+          "year": 2025,
+          "papers": 617,
+          "release_share": 0.068
+        }
+      ]
+    },
+    {
+      "id": "social-networks",
+      "name": "Social networks",
+      "field": "Social sciences",
+      "color": "#e985bb",
+      "papers": 492,
+      "share": 0.054,
+      "growth": 0.07,
+      "x": 16,
+      "y": 54,
+      "size": 0.73,
+      "history": [
+        {
+          "year": 2018,
+          "papers": 460,
+          "release_share": 0.050467
+        },
+        {
+          "year": 2019,
+          "papers": 463,
+          "release_share": 0.050809
+        },
+        {
+          "year": 2020,
+          "papers": 467,
+          "release_share": 0.051253
+        },
+        {
+          "year": 2021,
+          "papers": 472,
+          "release_share": 0.051745
+        },
+        {
+          "year": 2022,
+          "papers": 476,
+          "release_share": 0.052272
+        },
+        {
+          "year": 2023,
+          "papers": 481,
+          "release_share": 0.052826
+        },
+        {
+          "year": 2024,
+          "papers": 487,
+          "release_share": 0.053403
+        },
+        {
+          "year": 2025,
+          "papers": 492,
+          "release_share": 0.054
+        }
+      ]
+    }
+  ],
+  "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "notice": "All counts, shares, growth values, and positions in this fixture are invented solely for UI testing."
+}
