@@ -13,21 +13,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v4
         with:
-          node-version: 20
+          version: 10.6.3
 
-      # Uncomment and adjust the steps below to match your project's setup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
 
-      # - name: Install dependencies
-      #   run: npm ci
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
 
-      # - name: Lint
-      #   run: npm run lint
+      - name: Check frontend types and lint
+        run: |
+          pnpm typecheck
+          pnpm lint
 
-      # - name: Run tests
-      #   run: npm test
+      - name: Build frontend
+        run: pnpm build
 
-      # - name: Build
-      #   run: npm run build
+      - name: Run scientific and API unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Compile Python modules
+        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+
+      - name: Validate fixture release
+        run: python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
+
+      - name: Validate JSON schemas
+        run: |
+          python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
+          python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null
