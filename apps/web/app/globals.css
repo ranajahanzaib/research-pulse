@@ -810,6 +810,91 @@ button {
 .table-panel {
   padding: 14px;
 }
+.openalex-panel {
+  min-height: 520px;
+  padding: 20px;
+  color: #c3ced9;
+}
+.openalex-search-head {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--line);
+}
+.openalex-search-head label {
+  display: block;
+  margin-bottom: 8px;
+  color: #dfe6ed;
+  font-size: 12px;
+  font-weight: 650;
+}
+.openalex-search-controls {
+  display: flex;
+  gap: 8px;
+}
+.openalex-search-controls input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: #0a1016;
+  color: #e4ebf2;
+}
+.openalex-search-controls button,
+.openalex-state button {
+  padding: 0 13px;
+  border: 1px solid #70d6ff55;
+  border-radius: 5px;
+  background: #70d6ff16;
+  color: #9fe3ff;
+  cursor: pointer;
+}
+.openalex-search-controls button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.openalex-search-head p,
+.openalex-attribution {
+  margin: 8px 0 0;
+  color: #83909e;
+  font-size: 10px;
+}
+.openalex-result-count {
+  padding: 14px 0 5px;
+  color: #94a1ae;
+  font-size: 10px;
+}
+.openalex-work {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.openalex-work a {
+  color: #dfe7ef;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.openalex-work a:hover {
+  color: #9fe3ff;
+}
+.openalex-work div,
+.openalex-work small {
+  display: block;
+  margin-top: 5px;
+  color: #93a0ad;
+  font-size: 10px;
+}
+.openalex-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0;
+  color: #aab6c2;
+  font-size: 11px;
+}
+.openalex-error {
+  color: #e3bd83;
+}
 .table-wrap {
   overflow: auto;
 }

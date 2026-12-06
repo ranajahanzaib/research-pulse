@@ -101,13 +101,14 @@ Local Read-Only JSON API      Web Application
 (Python ThreadingHTTPServer)  (Next.js · deck.gl · D3 · ECharts)
 ```
 
-| Component              | Path                                         | Description                                                                                 |
-| ---------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Data Ingestion**     | `pipelines/ingestion/openalex.py`            | Bounded cursor ingestion with DOI normalization and SHA-256 manifest generation.            |
-| **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Topic aggregation, release-relative shares, and quality/coverage scoring.                   |
-| **Release Validation** | `pipelines/validation/validate_release.py`   | JSON Schema invariant verification and cryptographic checksum validation.                   |
-| **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                        |
-| **Interactive Web UI** | `apps/web/`                                  | Next.js application with Web Worker data aggregation and deck.gl/D3/ECharts visualizations. |
+| Component              | Path                                         | Description                                                                                  |
+| ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Data Ingestion**     | `pipelines/ingestion/openalex.py`            | Bounded cursor ingestion with DOI normalization and SHA-256 manifest generation.             |
+| **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Topic aggregation, release-relative shares, and quality/coverage scoring.                    |
+| **Release Validation** | `pipelines/validation/validate_release.py`   | JSON Schema invariant verification and cryptographic checksum validation.                    |
+| **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                         |
+| **Interactive Web UI** | `apps/web/`                                  | Static-exported Next.js workspace with fixture-based atlas views and a live OpenAlex search. |
+| **Cloudflare Worker**  | `worker/index.ts`                            | Serves exported assets and proxies bounded OpenAlex works searches.                          |
 
 ---
 
@@ -127,12 +128,33 @@ pnpm dev
 
 Open [http://localhost:4173](http://localhost:4173) in your browser. The application includes a bundled synthetic fixture (`datasets/fixtures/atlas.json`) for immediate evaluation.
 
+The **Live OpenAlex** view uses the Worker proxy when deployed. In local Next.js development, `/api/openalex/works` is not served by Next.js, so live search is available after running the Worker locally or deploying it. Atlas charts continue to use the clearly labeled synthetic fixture.
+
 To build and run the optimized production bundle:
 
 ```sh
 pnpm build
 pnpm --filter @research-frontier-atlas/web start
 ```
+
+### Cloudflare Workers deployment
+
+The web app is exported as static files to `apps/web/out`; the Worker serves those assets and handles `/api/openalex/works`. No D1 database, Axum service, or Postgres instance is needed for this demo.
+
+Connect this repository from **Cloudflare Dashboard → Workers & Pages → Create → Connect to Git**. Set the project name to match `name` in `wrangler.jsonc` (`research-pulse` for a repository with that name), then configure:
+
+| Setting           | Value                                  |
+| ----------------- | -------------------------------------- |
+| Root directory    | `.`                                    |
+| Build command     | `pnpm cf:build`                        |
+| Deploy command    | `pnpm cf:deploy`                       |
+| Production branch | `main` (or the branch you deploy from) |
+
+Workers Builds uses the repository's `pnpm-lock.yaml` and `packageManager` field to install dependencies, exports the Next.js site, then runs Wrangler to publish the Worker and `apps/web/out` assets. If the setup flow asks you for an install command, use `pnpm install --frozen-lockfile`. Pull-request preview builds can be enabled in the Cloudflare Git connection settings. For local use, `pnpm preview` builds and starts Wrangler's local Worker; `pnpm deploy` builds and deploys from an authenticated terminal.
+
+Before using live search, add a Worker secret named `OPENALEX_API_KEY` under the Worker's **Settings → Variables and Secrets** in Cloudflare. The Worker reads it only on the server and sends it to OpenAlex as the `api_key` query parameter; it is not included in browser code or returned responses. The secret is optional for local development, where the route can still use OpenAlex keyless access.
+
+The Wrangler configuration includes a per-IP search limit and request caching. Its numeric rate-limit namespace ID is not a secret; change it only if that ID is already used in the target account. The rate limit is approximate and local to each Cloudflare location. Static asset requests are free and unlimited; Worker-invoking requests (the `/api/*` calls) share the Workers Free allowance of 100,000 requests per day. This is intended for a low-traffic preview, not an uncapped public API. The demo asks OpenAlex for at most 25 results on the first page. OpenAlex may still return a rate-limit or service error; the UI then leaves the bundled synthetic atlas available.
 
 ### 2. Local REST API
 

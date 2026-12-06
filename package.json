@@ -7,6 +7,13 @@
     "dev": "pnpm --filter @research-frontier-atlas/web dev",
     "build": "pnpm --filter @research-frontier-atlas/web build",
     "lint": "pnpm --filter @research-frontier-atlas/web lint",
-    "typecheck": "pnpm --filter @research-frontier-atlas/web typecheck"
+    "typecheck": "pnpm --filter @research-frontier-atlas/web typecheck",
+    "cf:build": "pnpm build",
+    "cf:deploy": "pnpm exec wrangler deploy",
+    "preview": "pnpm cf:build && pnpm exec wrangler dev",
+    "deploy": "pnpm cf:build && pnpm cf:deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
   }
 }

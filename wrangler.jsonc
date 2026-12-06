@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Match this name to the Worker project when connecting the repository.
+  "name": "research-pulse",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-03",
+  "assets": {
+    "directory": "./apps/web/out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"],
+  },
+  "ratelimits": [
+    {
+      "name": "OPENALEX_RATE_LIMITER",
+      // Non-secret namespace ID; change it only if already used in this account.
+      "namespace_id": "80261206",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
+  "observability": { "enabled": true },
+}

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1 --port 4173",
     "build": "next build --webpack",
-    "start": "next start --hostname 127.0.0.1 --port 4173",
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1 --directory out",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },

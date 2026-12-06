@@ -2,6 +2,7 @@
 
 import { AtlasChart } from "@/components/atlas-chart";
 import { AtlasMap } from "@/components/atlas-map";
+import { OpenAlexSearch } from "@/components/openalex-search";
 import { TopicTable } from "@/components/topic-table";
 import { Button } from "@/components/ui/button";
 import { atlasSchema, type Atlas } from "@/lib/atlas";
@@ -37,6 +38,7 @@ const nav = [
   { id: "field-mix", label: "Field mix", icon: Layers3 },
   { id: "growth", label: "Growth signals", icon: ArrowUpRight },
   { id: "papers", label: "Topic browser", icon: BookOpen },
+  { id: "openalex", label: "Live OpenAlex", icon: Search },
 ] as const;
 
 export function AtlasWorkspace() {
@@ -143,7 +145,7 @@ export function AtlasWorkspace() {
         </nav>
         <div className="side-divider" />
         <div className="side-label filters-label">
-          <span>RESEARCH FIELDS</span>
+          <span>DEMO RESEARCH FIELDS</span>
           <Filter size={13} />
         </div>
         <div className="field-list">
@@ -203,7 +205,7 @@ export function AtlasWorkspace() {
           <div className="top-actions">
             <div className="release-select">
               <Database size={15} />
-              <span>Fixture release · 2025</span>
+              <span>Bundled demo · 2025</span>
               <ChevronDown size={14} />
             </div>
             <Button variant="outline" size="sm" className="help-button">
@@ -244,8 +246,8 @@ export function AtlasWorkspace() {
             <CircleHelp size={15} />
           </span>
           <span>
-            <b>Synthetic interface fixture</b> — illustrative values and
-            hand-set positions. This is not observed academic data.
+            <b>Atlas charts use a synthetic fixture</b> — illustrative values
+            and hand-set positions. Open Live OpenAlex for real search results.
           </span>
           <button
             onClick={(event) => event.currentTarget.parentElement?.remove()}
@@ -267,26 +269,34 @@ export function AtlasWorkspace() {
                 <div className="panel-title">
                   {view === "map"
                     ? "Topic landscape"
-                    : nav.find((item) => item.id === view)?.label}
+                    : view === "openalex"
+                      ? "Live OpenAlex works"
+                      : nav.find((item) => item.id === view)?.label}
                 </div>
                 <div className="panel-subtitle">
                   {view === "map"
                     ? "Spatial positions are illustrative taxonomy coordinates"
-                    : "Explore the fixture across topic and field dimensions"}
+                    : view === "openalex"
+                      ? "Search live publication metadata through the Worker proxy"
+                      : "Explore the fixture across topic and field dimensions"}
                 </div>
               </div>
-              <label className="search-box">
-                <Search size={15} />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search topics"
-                />
-                <kbd>⌘ K</kbd>
-              </label>
+              {view !== "openalex" && (
+                <label className="search-box">
+                  <Search size={15} />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search topics"
+                  />
+                  <kbd>⌘ K</kbd>
+                </label>
+              )}
             </div>
             <div className="map-stage">
-              {view === "map" ? (
+              {view === "openalex" ? (
+                <OpenAlexSearch />
+              ) : view === "map" ? (
                 <>
                   <div className="map-watermark">
                     RESEARCH
@@ -400,8 +410,9 @@ export function AtlasWorkspace() {
                   <div>
                     <span>Latest year volume</span>
                     <b>
-                      {effectiveAggregates?.yearly.at(-1)?.papers.toLocaleString() ??
-                        "—"}
+                      {effectiveAggregates?.yearly
+                        .at(-1)
+                        ?.papers.toLocaleString() ?? "—"}
                     </b>
                   </div>
                 </div>
@@ -423,7 +434,8 @@ export function AtlasWorkspace() {
             {data.source}
           </span>
           <span>
-            <span className="status-dot" /> LOCAL DEMO DATA
+            <span className="status-dot" /> SYNTHETIC ATLAS · LIVE OPENALEX
+            SEARCH
           </span>
         </footer>
       </main>
