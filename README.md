@@ -2,6 +2,10 @@
 
 A research publication catalog and bounded release pipeline with provenance checks, release-relative summaries, a synthetic exploration workspace, and a live works-search screen.
 
+## Live Demo / Preview
+
+[Open the Research Pulse live preview](https://research-pulse.r4na.workers.dev).
+
 ![Research Frontier Atlas Workspace](docs/screenshots/overview.png)
 
 ---
