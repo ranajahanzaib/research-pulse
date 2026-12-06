@@ -1,6 +1,6 @@
 # Research Frontier Atlas
 
-An exploratory research intelligence interface and bounded data pipeline for examining scientific publication topics, trajectories, and cross-field momentum over time—built with transparent data provenance, release integrity checks, and methodological safeguards.
+A research publication catalog and bounded release pipeline with provenance checks, release-relative summaries, a synthetic exploration workspace, and a live works-search screen.
 
 ![Research Frontier Atlas Workspace](docs/screenshots/overview.png)
 
@@ -8,14 +8,14 @@ An exploratory research intelligence interface and bounded data pipeline for exa
 
 ## Overview
 
-Modern bibliometrics and scientific literature analysis often obscure critical boundaries: bounded search results are mistaken for global denominators, transient API samples are assumed to represent global trends, and semantic embeddings flatten domain-specific nuances.
+Research literature tools need clear boundaries between a bounded retrieval, a defined corpus, and claims about the global literature. Research Frontier Atlas makes those limits visible in its release metadata and documentation.
 
 **Research Frontier Atlas** is designed from first principles around data provenance, reproducibility, and transparent boundaries:
 
-- **Bounded, Reproducible Ingestion:** Retrieves bounded record sets from the OpenAlex Works API, recording exact query boundaries, timestamps, and SHA-256 sidecar manifests.
-- **Deterministic Analytics Engine:** Aggregates primary topic trajectories, computes release-relative publication shares and momentum metrics, and flags coverage gaps and duplicate conflicts rather than silently coercing them.
-- **Interactive Cartographic Workspace:** A modern dark-mode exploratory interface powered by Next.js, React, deck.gl, D3, Apache ECharts, and TanStack Table.
-- **Local Read-Only JSON API:** A reference microservice providing cursor-paginated endpoints for topics, papers, frontiers, and coverage metadata.
+- **Bounded ingestion:** Retrieves up to 10,000 OpenAlex works per invocation and writes source provenance plus a SHA-256 sidecar. The current CLI does not send an API key, so current upstream cursor authentication limits it to a first-page-sized run (up to 100 records); see [data-source limits](docs/data-sources.md#openalex-works) and [OpenAlex authentication](https://help.openalex.org/api/authentication/).
+- **Release-relative analytics:** Counts primary-topic assignments, computes within-release shares and endpoint share change, and reports missingness, duplicate IDs, and coverage. These are not global estimates or validated forecasts.
+- **Exploration workspace:** Shows a synthetic fixture through a topic map, charts, table, and topic detail panel, plus a separate live OpenAlex works search. Only the search results are live; the atlas charts remain illustrative fixture data.
+- **Local read-only API:** Serves one JSON release through bounded, in-memory endpoints. It is a local reference service, not a database-backed search service.
 
 ---
 
@@ -23,7 +23,7 @@ Modern bibliometrics and scientific literature analysis often obscure critical b
 
 ### Primary Topic Landscape
 
-The core workspace features a 2D Cartesian topic map rendered with deck.gl. Research topics are arranged in deterministic field bands across four quadrants (_Computing & Methods_, _Physical Sciences_, _Life Sciences_, and _Society & Systems_), with node size proportional to total publication volume and colored by discipline.
+The workspace includes a 2D Cartesian topic map rendered with deck.gl. In the current demo, fixture topics are arranged in illustrative field bands across four quadrants (_Computing & Methods_, _Physical Sciences_, _Life Sciences_, and _Society & Systems_); node size and color are fixture display values, not measured distances or a semantic layout.
 
 ![Atlas Map Overview](docs/screenshots/overview.png)
 
@@ -31,7 +31,7 @@ The core workspace features a 2D Cartesian topic map rendered with deck.gl. Rese
 
 ### Topic Deep-Dive Profile
 
-Selecting any topic opens a comprehensive profile panel highlighting paper volume, release-relative share, multi-year growth momentum, first indexed year, and an interactive annual publication trajectory bar chart.
+Selecting any topic opens a profile panel showing fixture paper volume, release-relative share, endpoint share change, first indexed year, and annual publication counts.
 
 ![Topic Profile](docs/screenshots/topic-profile.png)
 
@@ -39,7 +39,7 @@ Selecting any topic opens a comprehensive profile panel highlighting paper volum
 
 ### Longitudinal Volume Trends
 
-A multi-series longitudinal timeline built with D3 illustrates annual publication volumes across indexed topics from 2018 through 2025, enabling quick comparative trajectory analysis.
+A multi-series D3 timeline displays the fixture's annual publication counts by topic. Its dates and values are illustrative, not a live query or a full-corpus trend.
 
 ![Topic Trends](docs/screenshots/topic-trends.png)
 
@@ -47,15 +47,15 @@ A multi-series longitudinal timeline built with D3 illustrates annual publicatio
 
 ### Corpus Field Composition
 
-An interactive ECharts donut breakdown displays total indexed papers across disciplines (Computer Science, Biology, Medicine, Physics, Chemistry, Earth Sciences, and Social Sciences).
+An interactive ECharts donut groups the fixture's illustrative paper counts by field (Computer Science, Biology, Medicine, Physics, Chemistry, Earth Sciences, and Social Sciences).
 
 ![Field Mix](docs/screenshots/field-mix.png)
 
 ---
 
-### Growth Signals & Momentum
+### Growth Signals (Synthetic Fixture)
 
-Ranks fastest-growing research areas by their annualized relative growth rate within the release boundary, highlighting emerging frontiers such as language models, protein design, and quantum computing.
+Shows the fixture's endpoint changes in release-relative shares. These illustrative values do not measure real research growth or predict future frontiers.
 
 ![Growth Signals](docs/screenshots/growth-signals.png)
 
@@ -63,7 +63,7 @@ Ranks fastest-growing research areas by their annualized relative growth rate wi
 
 ### Topic Table Browser
 
-A high-performance tabular view built with TanStack Table featuring sortable headers, volume formatting, growth rate badges, and interactive row selection directly connected to the topic profile inspector.
+A sortable TanStack Table view with volume formatting, growth badges from the synthetic fixture, and row selection connected to the topic profile inspector.
 
 ![Topic Browser](docs/screenshots/topic-browser.png)
 
@@ -71,7 +71,7 @@ A high-performance tabular view built with TanStack Table featuring sortable hea
 
 ### Real-Time Keyword & Field Filtering
 
-Instantaneous client-side filtering by topic title, field, or taxonomy keyword, updating the spatial map, active topic counts, and summary statistics in real time.
+Client-side filtering by topic title and field updates the spatial map, active topic counts, and summary statistics.
 
 ![Search and Filter](docs/screenshots/search-filter.png)
 
@@ -79,7 +79,7 @@ Instantaneous client-side filtering by topic title, field, or taxonomy keyword, 
 
 ### Verified Local REST API & CLI Pipeline
 
-A validated release can be served locally via a lightweight Python REST API with cursor-based pagination and queried via standard HTTP clients or terminal scripts.
+A locally validated release can be served via the lightweight Python API and queried with standard HTTP clients. The API reads one release file and paginates in memory.
 
 ![CLI and REST API Demonstration](docs/screenshots/api-terminal.png)
 
@@ -90,7 +90,7 @@ A validated release can be served locally via a lightweight Python REST API with
 ```text
 OpenAlex Works API
         │
-        ▼ Bounded cursor retrieval (100–10,000 records)
+        ▼ Bounded cursor retrieval (CLI default 100; limit 1–10,000)
 Normalized Source JSON + SHA-256 Provenance Manifest
         │
         ▼ Deterministic analytics & field-band layout
@@ -105,7 +105,7 @@ Local Read-Only JSON API      Web Application
 | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | **Data Ingestion**     | `pipelines/ingestion/openalex.py`            | Bounded cursor ingestion with DOI normalization and SHA-256 manifest generation.             |
 | **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Topic aggregation, release-relative shares, and quality/coverage scoring.                    |
-| **Release Validation** | `pipelines/validation/validate_release.py`   | JSON Schema invariant verification and cryptographic checksum validation.                    |
+| **Release Validation** | `pipelines/validation/validate_release.py`   | Python release-invariant checks and optional sidecar size, digest, and ID verification.        |
 | **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                         |
 | **Interactive Web UI** | `apps/web/`                                  | Static-exported Next.js workspace with fixture-based atlas views and a live OpenAlex search. |
 | **Cloudflare Worker**  | `worker/index.ts`                            | Serves exported assets and proxies bounded OpenAlex works searches.                          |
@@ -126,11 +126,11 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:4173](http://localhost:4173) in your browser. The application includes a bundled synthetic fixture (`datasets/fixtures/atlas.json`) for immediate evaluation.
+Open [http://localhost:4173](http://localhost:4173) in your browser. The charts use the bundled synthetic fixture (`datasets/fixtures/atlas.json`). The Live OpenAlex view requires the Worker proxy, so run `pnpm preview` to try it locally.
 
 The **Live OpenAlex** view uses the Worker proxy when deployed. In local Next.js development, `/api/openalex/works` is not served by Next.js, so live search is available after running the Worker locally or deploying it. Atlas charts continue to use the clearly labeled synthetic fixture.
 
-To build and run the optimized production bundle:
+To create the static export and serve it without the Worker proxy:
 
 ```sh
 pnpm build
@@ -191,7 +191,7 @@ You can acquire real publication data and compile a verified atlas release in th
 ```sh
 mkdir -p datasets/releases
 
-# 1. Acquire bounded OpenAlex works (capped at 100 records by default)
+# 1. Acquire a first-page-sized OpenAlex set (100 records by default)
 python3 pipelines/ingestion/openalex.py --limit 100 --output datasets/releases/openalex-sample.json
 
 # 2. Build the analytical atlas release and cryptographic manifest
@@ -199,29 +199,33 @@ python3 pipelines/analytics/build_atlas_release.py \
   --input datasets/releases/openalex-sample.json \
   --output datasets/releases/openalex-atlas.json
 
-# 3. Validate the release against the official JSON schema and manifest digest
+# 3. Check release invariants and the sidecar manifest digest
 python3 pipelines/validation/validate_release.py datasets/releases/openalex-atlas.json
 ```
 
-_Note: Generated releases in `datasets/releases/` are gitignored to comply with upstream data terms._
+_Note: Generated releases in `datasets/releases/` are git-ignored so source-derived snapshots do not get committed with the code. They can be regenerated from the acquisition pipeline._
 
 ---
 
 ## REST API Reference
 
-The local API serves read-only JSON responses with standard HTTP status codes and base64 cursor pagination:
+The local API loads the configured release JSON for each request and serves read-only responses. List endpoints use a base64-encoded numeric offset cursor (not a database cursor); `limit` is 1–100. Search is a case-insensitive substring match over topic names and work titles.
 
 | Method | Endpoint                      | Query Parameters                        | Description                                                            |
 | ------ | ----------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |
 | `GET`  | `/api/v1/health`              | —                                       | Service status, name, and active `release_id`.                         |
+| `GET`  | `/api/v1/releases` or `/api/v1/releases/current` | —                    | Metadata for the single configured release.                            |
+| `GET`  | `/api/v1/datasets`             | —                                       | One-item description of the configured release.                       |
 | `GET`  | `/api/v1/atlas/manifest`      | —                                       | Release metadata, schema version, year range, and coverage statistics. |
 | `GET`  | `/api/v1/topics`              | `q`, `field`, `limit` (1–100), `cursor` | Bounded topic listing sorted by volume with cursor pagination.         |
-| `GET`  | `/api/v1/frontiers`           | `limit` (1–100), `cursor`               | Topics ranked by multi-year momentum and relative growth.              |
+| `GET`  | `/api/v1/frontiers`           | `limit` (1–100), `cursor`               | Topics sorted by endpoint change in release-relative share.            |
 | `GET`  | `/api/v1/search`              | `q`, `limit`, `cursor`                  | Cross-entity search over topics and indexed works.                     |
 | `GET`  | `/api/v1/topics/{id}`         | —                                       | Single topic metadata, coordinates, and summary stats.                 |
 | `GET`  | `/api/v1/topics/{id}/history` | —                                       | Annual publication volume and release-relative shares.                 |
 | `GET`  | `/api/v1/topics/{id}/papers`  | `limit`, `cursor`                       | Works assigned to the specified topic.                                 |
 | `GET`  | `/api/v1/papers/{id}`         | —                                       | Work details, authors, DOI, and referenced works.                      |
+| `GET`  | `/api/v1/papers/{id}/references` | `limit`, `cursor`                     | Page through the work's referenced IDs.                                |
+| `GET`  | `/api/v1/papers/{id}/citations` | `limit`, `cursor`                      | Citing works present in this same release only.                        |
 | `GET`  | `/api/v1/coverage`            | —                                       | Corpus coverage metrics and unassigned record counts.                  |
 | `GET`  | `/api/v1/quality`             | —                                       | Duplicate counts, conflict metrics, and year coverage percentages.     |
 
@@ -231,15 +235,16 @@ The local API serves read-only JSON responses with standard HTTP status codes an
 
 Detailed methodological and analytical documentation is provided in [`docs/`](docs/):
 
-- **[Analytical Methodology](docs/methodology.md):** Formal definitions of publication shares, relative growth calculation, missing denominator handling, and deterministic display coordinates.
-- **[Data Sources & Release Meaning](docs/data-sources.md):** OpenAlex API retrieval scope, coverage caveats, and why API subsets must not be treated as global denominators.
-- **[System Architecture](docs/architecture.md):** Complete component specifications, boundary definitions, and worker concurrency design.
+- **[Research Measures](docs/methodology.md):** Implemented share and endpoint-growth formulas, identity and citation behavior, and statistical limits.
+- **[Data Sources, Corpus & Licensing](docs/data-sources.md):** Source scope, provenance, identifiers, licensing, and coverage limits.
+- **[System Architecture](docs/architecture.md):** Current local and Cloudflare paths, implemented interface, and optional services.
+- **[Operations & Troubleshooting](docs/operations.md):** Artifact formats, performance characteristics, deployment modes, checks, and common failures.
 
 ---
 
 ## Verification & Testing
 
-The repository includes a comprehensive test suite across Python pipelines and the TypeScript frontend:
+The current CI workflow runs the checks below. The Python suite contains 20 unit tests; the frontend has typecheck, lint, and production-build checks but no browser end-to-end, visual, or automated accessibility suite.
 
 ```sh
 # Run all Python unit and integration tests (20 tests)
@@ -251,9 +256,21 @@ pnpm typecheck
 # Run ESLint validation
 pnpm lint
 
-# Validate release schema against the bundled fixture
+# Build the static web export
+pnpm build
+
+# Compile the Python modules
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+
+# Check release invariants and the bundled fixture manifest, if present
 python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
+
+# Check schema files are valid JSON (not full JSON Schema validation)
+python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
+python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null
 ```
+
+These checks mirror [the CI workflow](.github/workflows/ci.yml). `validate_release.py` runs its own Python invariant checks; it does not execute the JSON Schema files.
 
 ---
 

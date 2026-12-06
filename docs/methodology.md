@@ -1,17 +1,72 @@
-# Analytical methodology
+# Research measures and methodological limits
 
-## Publication share
+This document describes measures implemented by the current release builder and helper functions. It distinguishes those measures from methods that are planned or not implemented. Values computed from a bounded API acquisition describe that acquisition, not the global research system.
 
-For topic `t` and year `y`, publication share is `topic_count(t,y) / corpus_work_count(y)`. Fractional topic assignment is possible when the upstream assignment weights sum consistently. The denominator must describe the same defined reference population and publication-year coverage. Missing counts and zero denominators produce unknown (`None`), not zero.
+## Corpus and unit of analysis
 
-Relative share growth across endpoints is `(share_end - share_start) / share_start`; a missing or zero baseline is unknown. This endpoint statistic does not control for partial years, taxonomy changes, or sampling changes. The helper in `pipelines/analytics/publication_share.py` exposes these rules. The current release builder uses its own bounded-release share calculation.
+The ingestion pipeline requests OpenAlex Works records with a caller-selected limit from 1 to 10,000. It follows the API cursor until it reaches that limit or the source has no more records. Each work is the counting unit. The pipeline records the API's reported population count as context; it does not use that count as the denominator for release metrics.
 
-## Bounded-release analytics
+The release builder removes exact duplicate `work_id` values, keeps the first occurrence, and counts later duplicates and record conflicts. Records without a valid publication year remain in the release-level topic counts when they have a primary topic, but they are excluded from year-specific totals. Publication years outside 1000–2100 are treated as unavailable. A work can have at most one primary topic in this model; it is not fractionally assigned among topics.
 
-The atlas release builder counts primary-topic assignments in the acquired release, then calculates each topic's share within that release. For year-level rows, it divides a topic's acquired-record count by all acquired records with a valid publication year in that year. It does not use the OpenAlex API's full population count as a denominator. The request is a bounded cursor retrieval, not a probability sample; its year-level share can be biased by result ordering and missing coverage. These measures describe that release only and are not global attention metrics.
+The `corpus` field is a human-readable scope statement, not a machine-enforced filter. A reproducible release should record the source, query/filter definition, retrieval time, requested limit, actual record count, and source revision where available. The current CLI records the request limit and time but does not expose arbitrary query filters or an OpenAlex snapshot revision.
 
-The builder reports duplicate source IDs, year, topic, identifier, and citation-count coverage. Records without topic or year data remain unassigned or missing. The builder caps mapped topic categories and records the total and displayed counts in `coverage`.
+## Publication shares
 
-## Display coordinates
+For the general helper in `pipelines/analytics/publication_share.py`, a topic's share in year `y` is:
 
-Fixture positions are hand-set UI coordinates and are explicitly marked synthetic. They are not embeddings, UMAP output, or measured topic similarity. Bounded OpenAlex releases use field bands and alphabetical ordering within a field to make a taxonomy catalog navigable; those positions also do not encode topic similarity. Semantic coordinates are outside the current release format.
+```text
+topic_count(topic, y) / corpus_total(y)
+```
+
+The helper accepts an explicitly defined denominator for each year. A missing or non-positive denominator, or a missing count, yields `None` rather than zero. Relative endpoint change is:
+
+```text
+(share(end_year) - share(start_year)) / share(start_year)
+```
+
+A missing share or zero baseline yields `None`. This is relative change between two endpoints, not a per-year compound growth rate.
+
+The current release builder uses a different, bounded-release denominator. For each year, it divides the number of retained works assigned to a topic by the number of retained works with a valid year. The overall `share` divides the topic's assigned works by all retained works with a primary topic. The API population count is not used in either denominator. As the acquisition is not a probability sample, these are within-release summaries and may reflect API ordering, query boundaries, missing metadata, and uneven coverage.
+
+## Release growth and frontier ranking
+
+For each topic with valid yearly rows, the builder reports:
+
+```text
+last_observed_year_share / first_observed_year_share - 1
+```
+
+It reports `null` when there are fewer than two observed years or the first observed share is zero. It uses each topic's first and last years with data, which need not be the same pair of years across topics. It does not annualize the change, adjust for a partial current year, smooth volatility, normalize by field or age, or test predictive value. The local `/api/v1/frontiers` endpoint sorts topics with non-null `growth` descending; “frontier” is a display label for this release-relative ranking, not a validated forecast.
+
+## Topic and field assignment
+
+The pipeline copies OpenAlex's `primary_topic` label and field into the normalized work record. The release builder groups by the topic label, chooses the most frequent non-unknown field for that label, and reports field conflicts. This does not resolve topic identity across releases or taxonomy revisions. The generated topic ID is a hash of the normalized label, so a renamed label produces a different ID.
+
+## Coordinates, embeddings, and clustering
+
+The atlas map's coordinates are layout coordinates. Synthetic fixture positions are hand-set. In generated releases, fields occupy deterministic horizontal bands and topic labels are alphabetically ordered within each field. Neither layout is a semantic map.
+
+The repository does not generate paper embeddings, train or run a clustering algorithm, create similarity neighborhoods, or track cluster lineage. No visual distance or node proximity should be interpreted as measured similarity or community membership.
+
+## Identity resolution and concept migration
+
+The OpenAlex adapter preserves source work IDs and normalizes DOI strings by removing common URL/prefix forms and lowercasing them. The release builder deduplicates by exact work ID only. DOI normalization is not cross-source identity resolution, and records with different source IDs are not merged based on DOI or title. Conflicts are reported rather than adjudicated.
+
+The release builder uses current primary-topic labels as provided by the acquisition. It does not map deprecated or renamed concepts/topics across taxonomy versions, build topic ancestry, or infer migration between concepts. Comparisons across separately generated releases therefore require an explicit external mapping that this project does not provide.
+
+## Citation data
+
+The acquisition preserves each work's `referenced_works` list and `cited_by_count`. The release contains those fields and the local API can return references or find citing works that are present in the same release. This is not a complete citation graph: references outside the bounded release cannot be returned by the local citation endpoint. `cited_by_count` is the upstream count at retrieval time and is not reconstructed as a time series.
+
+The project does not implement citation-window eligibility, historical citation counts, field/age-normalized citation impact, citation-flow visualizations, or a publication-growth versus citation-activity analysis. A lifetime citation count must not be treated as historical citation activity.
+
+## Coverage and statistical limitations
+
+- A bounded cursor retrieval is selected API output, not a probability sample. Results must not be presented as estimates of global publication volume or attention without a defined sampling design and denominator.
+- Recent publication years may be incomplete. The current builder includes the latest observed year without a partial-year correction.
+- Missing publication years and primary topics affect year-level shares and topic assignment coverage. The release reports coverage; it does not impute missing values.
+- The builder counts one primary-topic assignment per work. It does not measure all secondary topic associations.
+- Taxonomy changes, source coverage changes, duplicate IDs, and conflicting metadata can affect comparisons between releases. The current tools report some quality indicators but do not harmonize those changes.
+- A small or query-specific release can have unstable shares and endpoint growth. The UI fixture is synthetic and cannot support scientific conclusions.
+
+See [data sources and release meaning](data-sources.md) for source scope and licensing, and [system architecture](architecture.md) for the boundary between implemented and planned services.

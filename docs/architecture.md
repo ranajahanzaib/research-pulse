@@ -1,36 +1,34 @@
-# System architecture
+# System architecture and implementation status
 
-Research Frontier Atlas has a local research pipeline and a Cloudflare demo path. The demo exports the Next.js interface as static assets and uses a small Worker only for bounded, same-origin OpenAlex search requests. The local acquisition pipeline and Python read-only API remain separate and optional.
+The repository currently supports two separate workflows: a local bounded release pipeline and a Cloudflare demo workspace. The web workspace does not read the local Python API or generated releases; its charts use the checked-in synthetic fixture, while a separate screen queries live works metadata through a same-origin Worker route.
 
 ```text
-OpenAlex Works API
-        │ bounded cursor retrieval
-        ▼
-normalized source release + provenance manifest
-        │
-        ▼
-atlas release builder ──► release JSON + integrity manifest
-        │                           │
-        ▼                           ▼
-local read-only API          static web assets on Workers
-                              │
-                              └── Worker proxy → OpenAlex Works API
+Local research workflow
+OpenAlex Works API → bounded source JSON + manifest → atlas JSON + manifest → local Python API
+
+Cloudflare demo workflow
+Static Next.js export → Worker assets binding
+Live search screen → /api/openalex/works → Worker → OpenAlex Works API
 ```
 
 ## Components
 
-- `pipelines/ingestion/openalex.py` retrieves a caller-limited number of records, preserves source records and provenance, and writes a checksum manifest.
-- `pipelines/analytics/build_atlas_release.py` creates topic counts, release-relative shares, coverage metadata, and a navigable taxonomy layout.
-- `pipelines/validation/validate_release.py` checks release invariants and verifies an adjacent manifest when present.
-- `apps/api` serves a local release through read-only JSON endpoints with bounded pagination.
-- `apps/web` is a statically exported Next.js/React application. The atlas charts load the bundled synthetic fixture; a separate Live OpenAlex view uses TanStack Query to call `/api/openalex/works`.
-- `worker/index.ts` serves `apps/web/out` through the `ASSETS` binding and proxies a validated, length-bounded search query to the fixed OpenAlex Works endpoint. It caps results at 25, selects only displayed fields, limits request frequency, caches responses, and returns a usable error when OpenAlex is unavailable.
-- `wrangler.jsonc` configures the Worker asset binding, `/api/*` routing, rate limit binding, and observability. No database or API secret is required for the demo deployment.
+- `pipelines/ingestion/openalex.py` retrieves a caller-limited set of works, normalizes selected fields, preserves source records and provenance, and writes a SHA-256 sidecar manifest. Its cursor requests currently have no API-key support; see [source scope and limits](data-sources.md#openalex-works).
+- `pipelines/analytics/build_atlas_release.py` deduplicates exact work IDs, computes primary-topic counts and release-relative shares, reports coverage/quality, assigns deterministic field-band coordinates, and writes a release plus manifest.
+- `pipelines/validation/validate_release.py` checks release invariants in Python and verifies the adjacent manifest's size, digest, and release ID when present. It does not load or execute the JSON Schema files; CI separately checks those schema files parse as JSON.
+- `apps/api` is a local, read-only Python HTTP server. It loads a JSON release file and dispatches bounded in-memory queries. It has no database adapter.
+- `apps/web` is a statically exported Next.js application. The workspace imports `datasets/fixtures/atlas.json` for its maps/charts/table and offers a separate Live OpenAlex works search. It does not load a generated atlas release from the local API.
+- `worker/index.ts` serves the exported assets and proxies a length-bounded search request to the fixed OpenAlex Works endpoint. It caps the result count, selects response fields, applies a per-IP request limit and response cache, and returns errors without leaking upstream response bodies. It reads `OPENALEX_API_KEY` as an optional Worker secret and adds it only to the upstream request.
+- `wrangler.jsonc` routes `/api/*` through the Worker and connects the static output through `ASSETS`. It does not configure D1 or R2.
 
-The browser provides a topic map, publication timeline, field mix, growth ranking, and topic table. Citation network and field-flow views are not yet implemented. The checked-in fixture contains no works or observed citation links.
+## Implemented interface
 
-## Data boundaries
+The interface includes a taxonomy-style topic map, topic trend chart, field composition chart, synthetic growth ranking, topic table, topic detail panel, and live OpenAlex works search. The trend, field, and growth screens are backed by the synthetic fixture. There is no live atlas release selection, citation graph, field-flow view, embedding map, clustering, saved collection, export, or concept-migration workbench.
 
-Acquisition is explicit and capped at 10,000 records per invocation. Release generation and validation operate locally. The API listens on the loopback interface by default and reads one configured release. The browser does not upload a selected release.
+The Worker search is an online metadata lookup, not a research release. It is bounded to one API page and is not used to compute the atlas charts or their denominators. If that request fails, the synthetic atlas remains available.
 
-The checked-in fixture is synthetic. A generated release contains only the records returned by its acquisition; it is not a probability sample or a complete global corpus. Live OpenAlex search returns only a bounded first page and is not used to calculate the atlas charts, so it must not be treated as a representative sample or a global denominator. Topic coordinates use field bands and alphabetical ordering and do not encode semantic similarity. The system does not currently generate embeddings, resolve identities across sources, normalize citations, or claim a semantic or 3D embedding space.
+## Optional research services
+
+Axum and PostgreSQL are not present in the current repository or required by either workflow. The Python API is intended as a local read-only reference service. Persistent indexed search, hosted release metadata, immutable artifact publication to object storage, promotion/rollback, and scheduled research processing are not implemented. Scientific data acquisition and release generation remain local CLI jobs; the Cloudflare Worker should handle only the small interactive search proxy and static assets.
+
+For formulas and interpretation limits, see [research measures](methodology.md). For artifact contents, operating steps, and troubleshooting, see [operations](operations.md).
