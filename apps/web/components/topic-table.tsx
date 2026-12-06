@@ -49,15 +49,14 @@ export function TopicTable({ topics }: { topics: AtlasTopic[] }) {
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr
-              key={row.id}
-              onClick={() => select(row.original.id)}
-              className={row.original.id === selected ? "selected-row" : undefined}
-              style={{ cursor: "pointer" }}
-            >
+            <tr key={row.id} className={row.original.id === selected ? "selected-row" : undefined}>
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  {cell.column.id === "name" ? (
+                    <button className="topic-select" onClick={() => select(row.original.id)} aria-pressed={row.original.id === selected}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </button>
+                  ) : flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}
             </tr>

@@ -41,7 +41,7 @@ export function AtlasChart({ topics, view }: Props) {
           className="trend-chart"
           viewBox="0 0 980 320"
           role="img"
-          aria-label="Paper volume trends by research topic"
+          aria-label="Paper volume trends by research topic; topic names and values are listed below"
         >
           <line x1="12" y1="282" x2="968" y2="282" className="axis-line" />
           {years.map((year) => (
@@ -82,6 +82,10 @@ export function AtlasChart({ topics, view }: Props) {
             </span>
           ))}
         </div>
+        <details className="chart-data">
+          <summary>View trend values as a table</summary>
+          <div className="table-wrap"><table><caption>Annual papers by topic</caption><thead><tr><th scope="col">Topic</th>{years.map((year) => <th scope="col" key={year}>{year}</th>)}</tr></thead><tbody>{topics.map((topic) => <tr key={topic.id}><th scope="row">{topic.name}</th>{years.map((year) => <td key={year}>{topic.history.find((point) => point.year === year)?.papers.toLocaleString() ?? "—"}</td>)}</tr>)}</tbody></table></div>
+        </details>
       </div>
     );
   }
@@ -106,6 +110,7 @@ export function AtlasChart({ topics, view }: Props) {
     view === "field-mix"
       ? {
           tooltip: { trigger: "item" },
+          aria: { enabled: true, decal: { show: true } },
           legend: { bottom: 0, textStyle: { color: "#a2aec0" } },
           series: [
             {
@@ -119,6 +124,7 @@ export function AtlasChart({ topics, view }: Props) {
         }
       : {
           tooltip: { trigger: "axis" },
+          aria: { enabled: true, decal: { show: true } },
           grid: { left: 150, right: 28, top: 18, bottom: 25 },
           xAxis: {
             type: "value",
@@ -166,6 +172,10 @@ export function AtlasChart({ topics, view }: Props) {
         </span>
       </div>
       <EChart option={option} style={{ height: 340, width: "100%" }} notMerge />
+      <details className="chart-data">
+        <summary>View chart values as a table</summary>
+        <div className="table-wrap"><table><caption>{view === "field-mix" ? "Paper counts by field" : "Growth by topic"}</caption><thead><tr><th scope="col">{view === "field-mix" ? "Field" : "Topic"}</th><th scope="col">Value</th></tr></thead><tbody>{(view === "field-mix" ? byField : [...topics].sort((a, b) => b.growth - a.growth).map((topic) => ({ name: topic.name, value: topic.growth * 100 }))).map((row) => <tr key={row.name}><th scope="row">{row.name}</th><td>{view === "field-mix" ? row.value.toLocaleString() : `+${row.value.toFixed(0)}%`}</td></tr>)}</tbody></table></div>
+      </details>
     </div>
   );
 }

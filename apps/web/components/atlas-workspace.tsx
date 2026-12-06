@@ -22,6 +22,7 @@ import {
   Layers3,
   Search,
   Sparkles,
+  Sun,
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -55,6 +56,25 @@ export function AtlasWorkspace() {
   const setView = useAtlasStore((state) => state.setView);
   const setQuery = useAtlasStore((state) => state.setQuery);
   const [aggregates, setAggregates] = useState<Aggregates | null>(null);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem("research-pulse-theme");
+    if (stored === "light" || stored === "dark") {
+      document.documentElement.dataset.theme = stored;
+      if (stored !== "dark") {
+        const timer = window.setTimeout(() => setTheme(stored), 0);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    window.localStorage.setItem("research-pulse-theme", nextTheme);
+  }
 
   const fallbackAggregates = useMemo<Aggregates | null>(() => {
     if (!data?.topics?.length) return null;
@@ -127,13 +147,14 @@ export function AtlasWorkspace() {
           </span>
         </a>
         <div className="side-label">WORKSPACE</div>
-        <nav className="primary-nav">
+        <nav className="primary-nav" aria-label="Workspace views">
           {nav.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 className={view === item.id ? "nav-item active" : "nav-item"}
                 key={item.id}
+                aria-pressed={view === item.id}
                 onClick={() => setView(item.id)}
               >
                 <Icon size={17} strokeWidth={1.8} />
@@ -161,6 +182,7 @@ export function AtlasWorkspace() {
                     : "field-item"
                 }
                 key={name}
+                aria-pressed={activeFields.includes(name)}
                 onClick={() => toggleField(name)}
               >
                 <i style={{ background: color }} />
@@ -203,6 +225,9 @@ export function AtlasWorkspace() {
             <b>Research frontier</b>
           </div>
           <div className="top-actions">
+            <Button variant="outline" size="sm" className="theme-button" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+              <Sun size={15} /><span>{theme === "dark" ? "Light" : "Dark"} theme</span>
+            </Button>
             <div className="release-select">
               <Database size={15} />
               <span>Bundled demo · 2025</span>
@@ -241,7 +266,7 @@ export function AtlasWorkspace() {
           </div>
         </section>
 
-        <div className="notice">
+        <div className="notice" role="note">
           <span className="notice-icon">
             <CircleHelp size={15} />
           </span>
@@ -260,9 +285,9 @@ export function AtlasWorkspace() {
         <section className="workspace-grid">
           <motion.div
             className="visual-panel"
-            initial={{ opacity: 0, y: 8 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28 }}
+            transition={{ duration: 0.18 }}
           >
             <div className="panel-toolbar">
               <div>
@@ -285,6 +310,7 @@ export function AtlasWorkspace() {
                 <label className="search-box">
                   <Search size={15} />
                   <input
+                    aria-label="Search topics"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search topics"
@@ -310,6 +336,12 @@ export function AtlasWorkspace() {
                   <div className="map-quadrant q3">LIFE SCIENCES</div>
                   <div className="map-quadrant q4">SOCIETY &amp; SYSTEMS</div>
                   <AtlasMap topics={topics} />
+                  <details className="map-topic-list">
+                    <summary>Browse map topics as a list ({topics.length})</summary>
+                    <ul>
+                      {topics.map((topic) => <li key={topic.id}><button onClick={() => select(topic.id)} aria-pressed={topic.id === selectedId}><span>{topic.name}</span><span>{topic.field} · {topic.papers.toLocaleString()} papers</span></button></li>)}
+                    </ul>
+                  </details>
                   <div className="map-footer">
                     <span>
                       <i className="legend-dot" /> Topic volume
