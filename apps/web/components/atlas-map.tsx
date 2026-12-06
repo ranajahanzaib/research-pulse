@@ -34,7 +34,7 @@ export function AtlasMap({ topics }: { topics: AtlasTopic[] }) {
     },
   });
   return (
-    <div className="map-canvas">
+    <div className="map-canvas" aria-hidden="true">
       <DeckGL
         views={new OrthographicView({ id: "atlas", controller: true })}
         initialViewState={{ target: [50, -45, 0], zoom: 1.7 }}
