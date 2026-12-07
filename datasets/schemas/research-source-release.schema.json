@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://research-frontier-atlas.local/schemas/research-source-release-1.0.0.json",
+  "title": "Bounded research source acquisition",
+  "type": "object",
+  "required": ["release_id", "source", "source_url", "source_revision", "corpus", "synthetic", "retrieved_at", "requested_limit", "records_returned", "license", "license_url", "attribution", "coverage", "topics", "works"],
+  "properties": {
+    "release_id": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "source_url": {"type": "string", "format": "uri"},
+    "source_api_version": {"type": "string"},
+    "source_revision": {"type": ["string", "null"]},
+    "source_revision_note": {"type": "string"},
+    "corpus": {"type": "string", "minLength": 1},
+    "synthetic": {"const": false},
+    "retrieved_at": {"type": "string", "format": "date-time"},
+    "requested_limit": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "records_returned": {"type": "integer", "minimum": 0},
+    "api_population_count": {"type": ["integer", "null"], "minimum": 0},
+    "source_lines_read": {"type": "integer", "minimum": 0},
+    "source_shard": {"type": "string"},
+    "query": {"type": "string"},
+    "license": {"type": "string", "minLength": 1},
+    "license_url": {"type": "string", "format": "uri"},
+    "attribution": {"type": "string", "minLength": 1},
+    "license_boundary": {"type": "string"},
+    "content_policy": {"type": "string"},
+    "source_checksum_scope": {"type": "string"},
+    "coverage": {
+      "type": "object",
+      "required": ["works", "work_id", "title", "abstract", "publication_year", "doi", "field", "authors", "referenced_works", "cited_by_count"],
+      "properties": {
+        "works": {"type": "integer", "minimum": 0},
+        "work_id": {"$ref": "#/$defs/availability"},
+        "title": {"$ref": "#/$defs/availability"},
+        "abstract": {"$ref": "#/$defs/availability"},
+        "publication_year": {"$ref": "#/$defs/availability"},
+        "doi": {"$ref": "#/$defs/availability"},
+        "field": {"$ref": "#/$defs/availability"},
+        "authors": {"$ref": "#/$defs/availability"},
+        "referenced_works": {"$ref": "#/$defs/availability"},
+        "cited_by_count": {"$ref": "#/$defs/availability"}
+      }
+    },
+    "topics": {"type": "array"},
+    "works": {"type": "array", "items": {"type": "object", "required": ["work_id", "provenance"], "properties": {"work_id": {"type": "string", "minLength": 1}, "provenance": {"type": "object", "required": ["source", "source_id"]}}}}
+  },
+  "$defs": {
+    "availability": {
+      "type": "object",
+      "required": ["available", "missing"],
+      "properties": {
+        "available": {"type": "integer", "minimum": 0},
+        "missing": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

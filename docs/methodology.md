@@ -4,7 +4,7 @@ This document describes measures implemented by the current release builder and 
 
 ## Corpus and unit of analysis
 
-The ingestion pipeline requests OpenAlex Works records with a caller-selected limit from 1 to 10,000. It follows the API cursor until it reaches that limit or the source has no more records. Each work is the counting unit. The pipeline records the API's reported population count as context; it does not use that count as the denominator for release metrics.
+The ingestion adapters request OpenAlex Works or Semantic Scholar records with a caller-selected cap from 1 to 10,000, or stream one pinned peS2o V3 shard up to the same cap. Each returned work is the counting unit. An API's reported query count is context only; a bounded result count is not used as the denominator for release metrics.
 
 The release builder removes exact duplicate `work_id` values, keeps the first occurrence, and counts later duplicates and record conflicts. Records without a valid publication year remain in the release-level topic counts when they have a primary topic, but they are excluded from year-specific totals. Publication years outside 1000–2100 are treated as unavailable. A work can have at most one primary topic in this model; it is not fractionally assigned among topics.
 
