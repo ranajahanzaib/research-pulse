@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import importlib
+import io
 import json
 import re
 import sys
@@ -19,13 +20,16 @@ VERSION_RE = re.compile(r"^(?:pes2o[ _-]*)?v?3(?:\.0)?$", re.IGNORECASE)
 
 def _open_zstd(path):
     try:
-        zstd = importlib.import_module("compression.zstd")
+        zstd = importlib.import_module("zstandard")
     except ImportError:
         try:
-            zstd = importlib.import_module("zstandard")
+            zstd = importlib.import_module("compression.zstd")
         except ImportError as exc:
             raise RuntimeError("Zstandard input requires Python 3.14+ or the zstandard package") from exc
-    return zstd.open(path, "rb")
+        return zstd.open(path, "rb")
+    source = Path(path).open("rb")
+    reader = zstd.ZstdDecompressor().stream_reader(source, read_across_frames=True)
+    return io.BufferedReader(reader)
 
 
 def _year(value):
@@ -141,7 +145,10 @@ def read_shard(path, revision, limit, checkpoint_path=None, checkpoint_every=100
     processed_lines = 0
     try:
         with _open_zstd(path) as stream:
-            for raw_line in stream:
+            while True:
+                raw_line = stream.readline()
+                if not raw_line:
+                    break
                 processed_lines += 1
                 digest.update(raw_line)
                 if processed_lines <= skip_lines:
