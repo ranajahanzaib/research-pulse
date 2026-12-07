@@ -65,6 +65,12 @@ export const atlasSchema = z.object({
   topics: z.array(topicSchema),
   concepts: z.array(conceptSchema).default([]),
   concept_coverage: conceptCoverageSchema.optional(),
+  citation_intelligence: z.object({
+    edges: z.array(z.object({ source_id: z.string(), target_id: z.string() })),
+    citation_flows: z.array(z.object({ source_field: z.string(), target_field: z.string(), observed_reference_edges: z.number() })),
+    attention_gap: z.array(z.object({ topic: z.string(), year: z.number(), publications: z.number(), observed_incoming_citations: z.number(), publication_growth: z.number().nullable(), citation_activity_growth: z.number().nullable(), growth_gap: z.number().nullable() })),
+    coverage: z.object({ release_works: z.number(), works_with_references: z.number(), reference_lists_known: z.number(), raw_reference_ids: z.number(), observed_within_release_edges: z.number(), references_outside_release: z.number() }).passthrough(),
+  }).optional(),
   works: z.array(z.record(z.string(), z.unknown())).default([]),
   metric_method: z.record(z.string(), z.unknown()).optional(),
   notice: z.string().optional(),

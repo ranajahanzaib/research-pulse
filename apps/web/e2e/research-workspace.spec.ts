@@ -63,7 +63,7 @@ test("research views render across themes and fit a narrow viewport", async ({ p
   await expect(page.locator(".shell")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const nav = page.getByRole("navigation", { name: "Workspace views" });
-  const views = ["Atlas map", "Topic trends", "Field mix", "Growth signals", "Topic browser", "Concept migration", "Live OpenAlex"];
+  const views = ["Atlas map", "Topic trends", "Field mix", "Growth signals", "Topic browser", "Concept migration", "Citation intelligence", "Live OpenAlex"];
   await mkdir(visualDirectory, { recursive: true });
 
   for (const theme of ["dark", "light"] as const) {
@@ -77,6 +77,11 @@ test("research views render across themes and fit a narrow viewport", async ({ p
         await expect(page.getByRole("heading", { name: "Concept migration" })).toBeVisible();
         await page.getByRole("button", { name: /quantum sensing/ }).click();
         await expect(page.getByRole("heading", { name: /quantum sensing/i })).toBeVisible();
+      }
+      else if (view === "Citation intelligence") {
+        await expect(page.getByRole("heading", { name: "Attention gap by topic and year" })).toBeVisible();
+        await page.getByLabel("Select a work").selectOption({ label: "Alpha one" });
+        await expect(page.locator(".citation-neighborhood li").filter({ hasText: "Beta one" })).toBeVisible();
       }
       else await expect(page.locator(".map-stage")).toBeVisible();
       const image = await page.screenshot({

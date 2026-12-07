@@ -39,6 +39,23 @@ def dispatch(path, query, data):
     topics = data.get("topics") or []
     papers = data.get("works") or []
     concepts = data.get("concepts") or []
+    citation_intelligence = data.get("citation_intelligence") or {}
+    citation_meta = {"release_id": release_id, "synthetic": data.get("synthetic", False),
+                     "scope": "observed within-release reference-list edges"}
+    if path == "/api/v1/citations/coverage":
+        return {**citation_meta, "coverage": citation_intelligence.get("coverage")}, 200
+    if path == "/api/v1/citations/flows":
+        result, status = _page(citation_intelligence.get("citation_flows", []), query)
+        result.update(citation_meta)
+        return result, status
+    if path == "/api/v1/citations/attention-gap":
+        result, status = _page(citation_intelligence.get("attention_gap", []), query)
+        result.update(citation_meta)
+        return result, status
+    if path == "/api/v1/citations/edges":
+        result, status = _page(citation_intelligence.get("edges", []), query)
+        result.update(citation_meta)
+        return result, status
     if path == "/api/v1/concepts":
         search = query.get("q", [""])[0].casefold()
         field = query.get("field", [""])[0].casefold()
@@ -131,5 +148,13 @@ def dispatch(path, query, data):
             return result, status
         if len(parts) == 5 and parts[4] == "citations":
             found = [p for p in papers if paper_id in (p.get("referenced_works") or [])]
-            return _page(found, query)
+            result, status = _page(found, query)
+            result.update(citation_meta)
+            return result, status
+        if len(parts) == 5 and parts[4] == "neighborhood":
+            connected = [edge for edge in citation_intelligence.get("edges", [])
+                         if edge.get("source_id") == paper_id or edge.get("target_id") == paper_id]
+            result, status = _page(connected, query)
+            result.update({**citation_meta, "paper_id": paper_id})
+            return result, status
     return {"error": {"code": "not_found", "message": "No endpoint at this path"}}, 404

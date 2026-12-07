@@ -42,4 +42,4 @@ The release builder deduplicates by exact work ID. It keeps the first record and
 
 ## Missing data and current exclusions
 
-Missing values remain missing where the format permits. The release reports work-ID, year, topic, DOI, field, abstract, author, and citation-count coverage. It does not impute missing fields, infer identities, create a semantic representation, or normalize citation counts. Bounded results and missing recent years can materially change topic shares and endpoint growth.
+Missing values remain missing where the format permits. The release reports work-ID, year, topic, DOI, field, abstract, author, citation-count, and reference-list coverage. It does not impute missing fields, infer identities, create a semantic representation, or normalize lifetime citation counts. Window citation counts are normalized only against same-year, same-field works observed in the release. Bounded results and missing recent years can materially change topic shares and endpoint growth.
