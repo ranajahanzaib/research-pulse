@@ -7,6 +7,13 @@ const EChart = dynamic(() => import("echarts-for-react"), { ssr: false });
 
 type Props = { topics: AtlasTopic[]; view: "trends" | "field-mix" | "growth" };
 export function AtlasChart({ topics, view }: Props) {
+  if (topics.length === 0) {
+    return <div className="chart-card"><p role="status">No topics match the current filters.</p></div>;
+  }
+  const rankedTopics = topics.filter((topic) => topic.growth !== null);
+  if (view === "growth" && rankedTopics.length === 0) {
+    return <div className="chart-card"><p role="status">Growth is unavailable because this release has no comparable complete-year shares.</p></div>;
+  }
   if (view === "trends") {
     const years = [
       ...new Set(
@@ -101,7 +108,8 @@ export function AtlasChart({ topics, view }: Props) {
         value: 0,
         itemStyle: { color: topic.color },
       };
-      row.value += view === "field-mix" ? topic.papers : topic.growth * 100;
+      if (view === "growth" && topic.growth === null) return result;
+      row.value += view === "field-mix" ? topic.papers : (topic.growth ?? 0) * 100;
       result[topic.field] = row;
       return result;
     }, {}),
@@ -133,8 +141,8 @@ export function AtlasChart({ topics, view }: Props) {
           },
           yAxis: {
             type: "category",
-            data: [...topics]
-              .sort((a, b) => b.growth - a.growth)
+            data: [...rankedTopics]
+              .sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0))
               .map((topic) => topic.name),
             axisLabel: { color: "#c4cfdd" },
             axisLine: { show: false },
@@ -142,10 +150,10 @@ export function AtlasChart({ topics, view }: Props) {
           series: [
             {
               type: "bar",
-              data: [...topics]
-                .sort((a, b) => b.growth - a.growth)
+              data: [...rankedTopics]
+                .sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0))
                 .map((topic) => ({
-                  value: topic.growth * 100,
+                  value: (topic.growth ?? 0) * 100,
                   itemStyle: { color: topic.color, borderRadius: [0, 5, 5, 0] },
                 })),
               barWidth: 15,
@@ -168,13 +176,13 @@ export function AtlasChart({ topics, view }: Props) {
         <span className="chart-note">
           {view === "field-mix"
             ? "Topic counts grouped by field"
-            : "Fixture trend estimate"}
+            : "Release-relative endpoint share change"}
         </span>
       </div>
       <EChart option={option} style={{ height: 340, width: "100%" }} notMerge />
       <details className="chart-data">
         <summary>View chart values as a table</summary>
-        <div className="table-wrap"><table><caption>{view === "field-mix" ? "Paper counts by field" : "Growth by topic"}</caption><thead><tr><th scope="col">{view === "field-mix" ? "Field" : "Topic"}</th><th scope="col">Value</th></tr></thead><tbody>{(view === "field-mix" ? byField : [...topics].sort((a, b) => b.growth - a.growth).map((topic) => ({ name: topic.name, value: topic.growth * 100 }))).map((row) => <tr key={row.name}><th scope="row">{row.name}</th><td>{view === "field-mix" ? row.value.toLocaleString() : `+${row.value.toFixed(0)}%`}</td></tr>)}</tbody></table></div>
+        <div className="table-wrap"><table><caption>{view === "field-mix" ? "Paper counts by field" : "Growth by topic"}</caption><thead><tr><th scope="col">{view === "field-mix" ? "Field" : "Topic"}</th><th scope="col">Value</th></tr></thead><tbody>{(view === "field-mix" ? byField : [...rankedTopics].sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0)).map((topic) => ({ name: topic.name, value: (topic.growth ?? 0) * 100 }))).map((row) => <tr key={row.name}><th scope="row">{row.name}</th><td>{view === "field-mix" ? row.value.toLocaleString() : `${row.value > 0 ? "+" : ""}${row.value.toFixed(0)}%`}</td></tr>)}</tbody></table></div>
       </details>
     </div>
   );

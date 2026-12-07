@@ -36,7 +36,13 @@ To serve the checked-in fixture through the local Python API, run `python3 apps/
 
 The Cloudflare path publishes the Next.js static export and Worker. Connect the repository through Workers Builds and use the root directory, build command, deploy command, project name, and preview-branch settings in the [README deployment guide](../README.md#cloudflare-workers-deployment). Create the `research-pulse-releases` R2 bucket configured in `wrangler.jsonc` before deploying. `pnpm preview` builds the static export and runs it with Wrangler locally; `pnpm deploy` builds and deploys from a terminal authenticated to the target account.
 
-For live search, add `OPENALEX_API_KEY` as a Worker secret in Cloudflare. The Worker sends the secret only to OpenAlex; it is not a build-time public environment variable. Local Worker development can use keyless access if the secret is absent. The atlas visuals still use the checked-in synthetic fixture in both modes.
+For live search, add `OPENALEX_API_KEY` as a Worker secret in Cloudflare. The Worker sends the secret only to OpenAlex; it is not a build-time public environment variable. Local Worker development can use keyless access if the secret is absent. The web workspace starts with the checked-in synthetic fixture; in full research mode it can select the release currently promoted in R2.
+
+## Browser collections and exports
+
+Collections are browser-local. Each saved view records its release ID and digest, current workspace view, topic IDs, filters, and search. A saved view opens only when that same published release is still active; this prevents applying old topic IDs to a different release. Storage is limited to 20 collections, 50 views per collection, and 2 MiB total. Clearing this browser's local storage removes these collections.
+
+JSON and CSV exports contain the visible topics and their matching works; SVG exports cover the map, trends, field mix, and growth views. Each export carries source attribution, corpus, release ID, metric units, normalization notes, and any release notice. Exports are capped at 10 MiB and 50,000 rows. Redistribution is enabled for synthetic fixture data and documented OpenAlex CC0 metadata. The interface disables dataset exports when it cannot identify redistribution terms. Visuals export from the current values as a standalone SVG rather than copying browser chrome or interactive controls.
 
 ### Edge-only mode
 

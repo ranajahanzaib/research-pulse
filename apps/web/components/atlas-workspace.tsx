@@ -4,8 +4,10 @@ import { AtlasChart } from "@/components/atlas-chart";
 import { AtlasMap } from "@/components/atlas-map";
 import { OpenAlexSearch } from "@/components/openalex-search";
 import { TopicTable } from "@/components/topic-table";
+import { CollectionManager, type CollectionSnapshot } from "@/components/collection-manager";
 import { Button } from "@/components/ui/button";
 import { atlasSchema, type Atlas } from "@/lib/atlas";
+import { canExportDataset, exportDatasetJson, exportMetricsCsv, exportViewSvg } from "@/lib/exports";
 import { useAtlasStore } from "@/lib/atlas-store";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -43,9 +45,37 @@ const nav = [
 ] as const;
 
 export function AtlasWorkspace() {
+  const [releaseMode, setReleaseMode] = useState<"fixture" | "published">("fixture");
+  const publishedQuery = useQuery<{ release_id: string; sha256: string } | null>({
+    queryKey: ["published-release-current"],
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const response = await fetch("/api/releases/current", { cache: "no-store" });
+        if (!response.ok) return null;
+        const value: unknown = await response.json();
+        if (!value || typeof value !== "object") return null;
+        const pointer = value as Record<string, unknown>;
+        return typeof pointer.release_id === "string" && typeof pointer.sha256 === "string"
+          ? { release_id: pointer.release_id, sha256: pointer.sha256 } : null;
+      } catch {
+        return null;
+      }
+    },
+  });
+  const published = publishedQuery.data ?? null;
+  const activeReleaseMode = releaseMode === "published" && published ? "published" : "fixture";
   const { data, isLoading, error } = useQuery<Atlas>({
-    queryKey: ["atlas", "fixture-v1"],
-    queryFn: async () => atlasSchema.parse(rawFixture),
+    queryKey: ["atlas", activeReleaseMode, published?.release_id, published?.sha256],
+    enabled: activeReleaseMode === "fixture" || !!published,
+    queryFn: async () => {
+      if (activeReleaseMode === "fixture") return atlasSchema.parse(rawFixture);
+      if (!published) throw new Error("No published release is currently available.");
+      const response = await fetch(`/api/releases/${encodeURIComponent(published.release_id)}/${published.sha256}/atlas.json`);
+      if (!response.ok) throw new Error("The published release could not be loaded.");
+      return atlasSchema.parse(await response.json());
+    },
   });
   const selectedId = useAtlasStore((state) => state.selectedTopicId);
   const activeFields = useAtlasStore((state) => state.activeFields);
@@ -55,8 +85,10 @@ export function AtlasWorkspace() {
   const toggleField = useAtlasStore((state) => state.toggleField);
   const setView = useAtlasStore((state) => state.setView);
   const setQuery = useAtlasStore((state) => state.setQuery);
+  const setActiveFields = useAtlasStore((state) => state.setActiveFields);
   const [aggregates, setAggregates] = useState<Aggregates | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [exportMessage, setExportMessage] = useState("");
 
   useEffect(() => {
     const stored = window.localStorage.getItem("research-pulse-theme");
@@ -201,8 +233,8 @@ export function AtlasWorkspace() {
           <div className="collection-card">
             <Sparkles size={16} />
             <div>
-              <b>Frontier watch</b>
-              <span>Track emerging areas</span>
+              <b>Research collections</b>
+              <span>Saved on this device</span>
             </div>
             <ChevronDown size={14} />
           </div>
@@ -228,11 +260,14 @@ export function AtlasWorkspace() {
             <Button variant="outline" size="sm" className="theme-button" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
               <Sun size={15} /><span>{theme === "dark" ? "Light" : "Dark"} theme</span>
             </Button>
-            <div className="release-select">
+            <label className="release-select">
               <Database size={15} />
-              <span>Bundled demo · 2025</span>
+              <select aria-label="Select atlas release" value={activeReleaseMode} onChange={(event) => setReleaseMode(event.target.value as "fixture" | "published")}>
+                <option value="fixture">Bundled demo · 2025</option>
+                {published && <option value="published">Published · {published.release_id}</option>}
+              </select>
               <ChevronDown size={14} />
-            </div>
+            </label>
             <Button variant="outline" size="sm" className="help-button">
               <CircleHelp size={15} /> Guide
             </Button>
@@ -260,7 +295,7 @@ export function AtlasWorkspace() {
             <div className="meta-stat">
               <span>YEAR RANGE</span>
               <strong>
-                {data.year_range[0]}—{data.year_range[1]}
+                {data.year_range ? `${data.year_range[0]}—${data.year_range[1]}` : "Unavailable"}
               </strong>
             </div>
           </div>
@@ -271,8 +306,8 @@ export function AtlasWorkspace() {
             <CircleHelp size={15} />
           </span>
           <span>
-            <b>Atlas charts use a synthetic fixture</b> — illustrative values
-            and hand-set positions. Open Live OpenAlex for real search results.
+            <b>{data.synthetic ? "Atlas charts use a synthetic fixture" : `Published release · ${data.release_id}`}</b>{" "}
+            — {data.notice ?? (data.synthetic ? "Illustrative values and hand-set positions." : data.corpus)}
           </span>
           <button
             onClick={(event) => event.currentTarget.parentElement?.remove()}
@@ -303,21 +338,45 @@ export function AtlasWorkspace() {
                     ? "Spatial positions are illustrative taxonomy coordinates"
                     : view === "openalex"
                       ? "Search live publication metadata through the Worker proxy"
-                      : "Explore the fixture across topic and field dimensions"}
+                      : data.synthetic ? "Explore the synthetic fixture across topic and field dimensions" : `Explore ${data.release_id} across topic and field dimensions`}
                 </div>
               </div>
-              {view !== "openalex" && (
-                <label className="search-box">
-                  <Search size={15} />
-                  <input
-                    aria-label="Search topics"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search topics"
-                  />
-                  <kbd>⌘ K</kbd>
-                </label>
-              )}
+              <div className="panel-tools">
+                <CollectionManager
+                  currentSnapshot={{ releaseId: data.release_id, releaseMode: activeReleaseMode, releaseSha256: activeReleaseMode === "published" ? published?.sha256 ?? null : null, view, topicIds: topics.map((topic) => topic.id), selectedTopicId: selectedId, activeFields, query }}
+                  onOpen={(snapshot: CollectionSnapshot) => {
+                    if (snapshot.releaseMode === "published"
+                      && (snapshot.releaseId !== published?.release_id || snapshot.releaseSha256 !== published?.sha256)) return false;
+                    setReleaseMode(snapshot.releaseMode);
+                    setActiveFields(snapshot.activeFields);
+                    setQuery(snapshot.query);
+                    setView(snapshot.view);
+                    select(snapshot.selectedTopicId && snapshot.topicIds.includes(snapshot.selectedTopicId)
+                      ? snapshot.selectedTopicId : snapshot.topicIds[0] ?? null);
+                    return true;
+                  }}
+                />
+                {view !== "openalex" && (
+                  <details className="action-menu export-menu">
+                    <summary>Export</summary>
+                    <div className="action-popover export-popover">
+                      <b>Export visible data</b>
+                      <p>10 MiB and 50,000 records maximum. {data.synthetic ? "Synthetic fixture." : canExportDataset(data) ? "OpenAlex CC0 metadata." : "Redistribution details unavailable."}</p>
+                      <button disabled={!canExportDataset(data)} onClick={() => { try { exportDatasetJson(data, topics); setExportMessage("Dataset JSON downloaded."); } catch (cause) { setExportMessage(cause instanceof Error ? cause.message : "Export failed."); } }}>Dataset JSON</button>
+                      <button disabled={!canExportDataset(data)} onClick={() => { try { exportMetricsCsv(data, topics); setExportMessage("Topic metrics CSV downloaded."); } catch (cause) { setExportMessage(cause instanceof Error ? cause.message : "Export failed."); } }}>Topic metrics CSV</button>
+                      {view !== "papers" && <button disabled={!canExportDataset(data)} onClick={() => { try { exportViewSvg(data, topics, view); setExportMessage("Visualization SVG downloaded."); } catch (cause) { setExportMessage(cause instanceof Error ? cause.message : "Export failed."); } }}>Visualization SVG</button>}
+                      <span className="collection-status" role="status">{exportMessage || "Exports include provenance, units, and metric notes."}</span>
+                    </div>
+                  </details>
+                )}
+                {view !== "openalex" && (
+                  <label className="search-box">
+                    <Search size={15} />
+                    <input aria-label="Search topics" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search topics" />
+                    <kbd>⌘ K</kbd>
+                  </label>
+                )}
+              </div>
             </div>
             <div className="map-stage">
               {view === "openalex" ? (
@@ -391,12 +450,12 @@ export function AtlasWorkspace() {
                     <span>GROWTH</span>
                     <b className="positive">
                       <ArrowUpRight size={15} />
-                      {(selected.growth * 100).toFixed(0)}%
+                      {selected.growth === null ? "—" : `${selected.growth > 0 ? "+" : ""}${(selected.growth * 100).toFixed(0)}%`}
                     </b>
                   </div>
                   <div>
                     <span>ATLAS SHARE</span>
-                    <b>{(selected.share * 100).toFixed(1)}%</b>
+                    <b>{selected.share === null ? "—" : `${(selected.share * 100).toFixed(1)}%`}</b>
                   </div>
                   <div>
                     <span>FIRST YEAR</span>
@@ -421,9 +480,7 @@ export function AtlasWorkspace() {
                     ))}
                   </div>
                 </div>
-                <div className="detail-footnote">
-                  Trend values are generated for the local demo fixture.
-                </div>
+                <div className="detail-footnote">{data.synthetic ? "Trend values are generated for the local demo fixture." : "Metrics describe this bounded release; see its corpus and coverage details."}</div>
               </>
             ) : (
               <>
