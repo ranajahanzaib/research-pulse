@@ -42,8 +42,22 @@ jobs:
       - name: Run scientific and API unit tests
         run: python3 -m unittest discover -s tests -v
 
+      - name: Run browser interaction and visual checks
+        run: |
+          pnpm --filter @research-frontier-atlas/web exec playwright install --with-deps chromium
+          pnpm --filter @research-frontier-atlas/web e2e
+
+      - name: Upload browser visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-visual-checks
+          path: test-results/visual/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Compile Python modules
-        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 
       - name: Validate fixture release
         run: python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json

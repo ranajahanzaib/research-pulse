@@ -28,7 +28,9 @@ python3 pipelines/analytics/build_atlas_release.py \
 python3 pipelines/validation/validate_release.py datasets/releases/openalex-atlas.json
 ```
 
-The included CLI defaults to 100 records, which fit in one OpenAlex API page. The current CLI has no API-key option and should not be used for a multi-page acquisition against current cursor authentication rules. Use only a first-page-sized limit until the CLI supports a key, or implement and verify that support before increasing the limit.
+The included CLI defaults to 100 records, which fit in one OpenAlex API page. It has no API-key option and should not be used for a multi-page acquisition against current cursor authentication rules. Keep the limit within one page until authenticated cursor support is available. For an interrupted run, rerun the same command: the CLI resumes from the atomic `<output>.checkpoint.json` file. Use `--checkpoint PATH` to choose another checkpoint location. Checkpoints are bound to the requested limit and preserve the accumulated normalized records and next cursor; invalid or incompatible checkpoint files fail before a request is made. Successful completion removes the checkpoint.
+
+Browser checks use a six-work synthetic release generated from `tests/e2e/prepare_release.py`. After building the static site and installing Chromium with `pnpm --filter @research-frontier-atlas/web exec playwright install chromium`, run `pnpm --filter @research-frontier-atlas/web e2e`. The browser suite covers each workspace view in both themes, collection restore and export, the generated release path, and a narrow viewport. Screenshots are written under `test-results/visual/`.
 
 To serve the checked-in fixture through the local Python API, run `python3 apps/api/server.py`. To serve a generated release, set `ATLAS_RELEASE_PATH` to its path before starting the server. The API binds to `127.0.0.1` by default and reads/parses the configured release for each request.
 

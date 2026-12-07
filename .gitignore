@@ -23,6 +23,8 @@ design-references/
 .vscode/
 
 .pnpm-store
+test-results/
+playwright-report/
 
 node_modules
 .next/
