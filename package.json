@@ -11,7 +11,8 @@
     "cf:build": "pnpm build",
     "cf:deploy": "pnpm exec wrangler deploy",
     "preview": "pnpm cf:build && pnpm exec wrangler dev",
-    "deploy": "pnpm cf:build && pnpm cf:deploy"
+    "deploy": "pnpm cf:build && pnpm cf:deploy",
+    "release:publish": "python3 -m pipelines.deployment.publish_release"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"
