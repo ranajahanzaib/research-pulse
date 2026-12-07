@@ -279,10 +279,10 @@ Detailed methodological and analytical documentation is provided in [`docs/`](do
 
 ## Verification & Testing
 
-The current CI workflow runs the checks below. The Python suite contains 20 unit tests; the frontend has typecheck, lint, and production-build checks but no browser end-to-end, visual, or automated accessibility suite.
+The current CI workflow runs the checks below, including scientific and API unit tests plus browser interaction and visual checks across workspace views, themes, releases, and a mobile viewport.
 
 ```sh
-# Run all Python unit and integration tests (20 tests)
+# Run all Python unit and integration tests
 python3 -m unittest discover -s tests -v
 
 # Run TypeScript typecheck
@@ -293,6 +293,10 @@ pnpm lint
 
 # Build the static web export
 pnpm build
+
+# Install the browser once, then run generated-release and visual checks
+pnpm --filter @research-frontier-atlas/web exec playwright install chromium
+pnpm --filter @research-frontier-atlas/web e2e
 
 # Compile the Python modules
 python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py

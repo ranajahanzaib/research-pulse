@@ -7,7 +7,8 @@
     "build": "next build --webpack",
     "start": "python3 -m http.server 4173 --bind 127.0.0.1 --directory out",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "PYTHONPATH=../.. python3 ../../tests/e2e/prepare_release.py ../../test-results/e2e-release.json && ATLAS_E2E_RELEASE_PATH=../../test-results/e2e-release.json ATLAS_E2E_ARTIFACT_DIR=../../test-results/visual playwright test --config ../../playwright.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -32,6 +33,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3": "^7.4.3",
     "@types/node": "^26.6.11",
