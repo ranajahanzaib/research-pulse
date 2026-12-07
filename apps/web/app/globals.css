@@ -374,6 +374,91 @@ button {
 .release-select svg:last-child {
   color: var(--muted);
 }
+.release-select select {
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  max-width: 180px;
+  cursor: pointer;
+}
+.release-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+.action-menu {
+  position: relative;
+  flex: none;
+}
+.action-menu > summary {
+  list-style: none;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--sub);
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.action-menu > summary::-webkit-details-marker { display: none; }
+.action-menu[open] > summary { border-color: var(--accent); color: var(--text); }
+.action-popover {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 7px);
+  right: 0;
+  width: 310px;
+  max-width: calc(100vw - 28px);
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 50px #0008;
+  font-size: 11px;
+}
+.action-popover > b { display: block; font-size: 12px; }
+.action-popover > p,
+.collection-status { display: block; color: var(--muted); font-size: 10px; line-height: 1.5; margin: 6px 0 10px; }
+.export-popover > button,
+.collection-create button,
+.saved-view button,
+.save-view-button {
+  min-height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 5px 9px;
+  cursor: pointer;
+  font-size: 10px;
+}
+.export-popover > button { display: block; width: 100%; text-align: left; margin-top: 6px; }
+.export-popover > button:disabled,
+.save-view-button:disabled { opacity: .45; cursor: not-allowed; }
+.panel-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.collection-create { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.collection-create label { display: block; color: var(--muted); font-size: 10px; margin-bottom: 5px; }
+.collection-create > div { display: flex; gap: 6px; }
+.collection-create input { min-width: 0; flex: 1; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface-2); color: var(--text); padding: 6px 8px; }
+.saved-collection { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.saved-collection.active .collection-name { color: var(--accent); }
+.saved-collection small { display: block; color: var(--muted); padding: 4px; }
+.saved-collection-heading, .saved-view { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.collection-name { border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-size: 11px; font-weight: 600; padding: 4px; }
+.collection-delete { width: 26px; height: 26px; }
+.saved-view { padding: 5px 4px; color: var(--sub); font-size: 10px; }
+.save-view-button { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; margin-top: 10px; }
+.collection-status { margin: 8px 0 0; overflow-wrap: anywhere; }
 .help-button {
   height: 30px;
   border-color: var(--line-strong);
@@ -541,6 +626,7 @@ button {
   border-radius: 3px;
   color: #8793a0;
 }
+[data-theme="light"] .action-popover { background: var(--surface); color: var(--text); box-shadow: 0 18px 50px #20304030; }
 .map-stage {
   position: relative;
   flex: 1;
@@ -1076,6 +1162,7 @@ tbody tr.selected-row {
     font-size: 0;
     gap: 4px;
   }
+  .release-select select { max-width: 90px; font-size: 9px; }
   .release-select svg {
     width: 14px;
   }
@@ -1098,6 +1185,9 @@ tbody tr.selected-row {
   .search-box {
     width: 100%;
   }
+  .panel-tools { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+  .panel-tools .search-box { flex: 1 1 100%; }
+  .action-popover { right: auto; left: 0; }
   .map-stage {
     min-height: 380px;
   }

@@ -7,6 +7,7 @@ type AtlasState = {
   query: string;
   selectTopic: (id: string | null) => void;
   toggleField: (field: string) => void;
+  setActiveFields: (fields: string[]) => void;
   setView: (view: AtlasState["view"]) => void;
   setQuery: (query: string) => void;
 };
@@ -22,6 +23,7 @@ export const useAtlasStore = create<AtlasState>((set) => ({
         ? state.activeFields.filter((item) => item !== field)
         : [...state.activeFields, field],
     })),
+  setActiveFields: (activeFields) => set({ activeFields }),
   setView: (view) => set({ view }),
   setQuery: (query) => set({ query }),
 }));

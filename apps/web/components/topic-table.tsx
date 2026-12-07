@@ -19,7 +19,10 @@ const columns = [
   }),
   column.accessor("growth", {
     header: "Growth",
-    cell: (info) => `+${(info.getValue() * 100).toFixed(0)}%`,
+    cell: (info) => {
+      const growth = info.getValue();
+      return growth === null ? "—" : `${growth > 0 ? "+" : ""}${(growth * 100).toFixed(0)}%`;
+    },
   }),
 ] as unknown as LegacyColumnDef<AtlasTopic, unknown>[];
 export function TopicTable({ topics }: { topics: AtlasTopic[] }) {
