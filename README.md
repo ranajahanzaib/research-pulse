@@ -110,6 +110,7 @@ Local Read-Only JSON API      Web Application
 | **Data Ingestion**     | `pipelines/ingestion/openalex.py`            | Bounded cursor ingestion with DOI normalization and SHA-256 manifest generation.             |
 |                        | `pipelines/ingestion/semantic_scholar.py`, `pipelines/ingestion/pes2o_v3.py` | Resumable Semantic Scholar search and pinned peS2o V3 shard ingestion with source-specific terms and checksums. |
 | **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Conservative identity resolution, complete-year topic shares, normalized trends, holdout diagnostics, and quality/coverage scoring. |
+| **Paper Retrieval**   | `pipelines/analytics/embed_papers.py`, `pipelines/analytics/query_embeddings.py` | Optional pinned SPECTER2 title/abstract vectors, resumable HNSW paper and topic indexes, and similar-paper/topic queries. |
 | **Release Validation** | `pipelines/validation/validate_release.py`   | Python release-invariant checks and optional sidecar size, digest, and ID verification.        |
 | **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                         |
 | **Interactive Web UI** | `apps/web/`                                  | Static-exported Next.js workspace with fixture-based atlas views and a live OpenAlex search. |
@@ -239,6 +240,19 @@ python3 pipelines/analytics/build_atlas_release.py \
 python3 pipelines/validation/validate_release.py datasets/releases/openalex-atlas.json
 ```
 
+For optional title-and-abstract similarity retrieval, install the embedding dependencies and build a resumable SPECTER2 HNSW index:
+
+```sh
+python3 -m pip install -r requirements-embeddings.txt
+python3 -m pipelines.analytics.embed_papers \
+  --input datasets/releases/openalex-sample.json \
+  --output-dir datasets/releases/openalex-specter2 \
+  --batch-size 16 --checkpoint-every 256 --device cpu
+python3 -m pipelines.analytics.query_embeddings \
+  --index-dir datasets/releases/openalex-specter2 \
+  --paper-id https://openalex.org/W123 --top-k 10
+```
+
 _Note: Generated releases in `datasets/releases/` are git-ignored so source-derived snapshots do not get committed with the code. They can be regenerated from the acquisition pipeline._
 
 Other sources use the same bounded JSON release envelope and a SHA-256 sidecar. Install the Zstandard reader dependency before reading a peS2o shard:
@@ -319,7 +333,7 @@ pnpm --filter @research-frontier-atlas/web exec playwright install chromium
 pnpm --filter @research-frontier-atlas/web e2e
 
 # Compile the Python modules
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 pnpm exec wrangler types --check worker-env.d.ts
 pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
 pnpm exec wrangler deploy --dry-run

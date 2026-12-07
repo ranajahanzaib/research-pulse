@@ -1,0 +1,4 @@
+-r requirements-embedding-index.txt
+adapters==1.2.0
+torch>=2.0,<3
+transformers==4.51.3

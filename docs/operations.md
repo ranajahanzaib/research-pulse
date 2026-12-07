@@ -30,6 +30,22 @@ python3 pipelines/validation/validate_release.py datasets/releases/openalex-atla
 
 The included CLI defaults to 100 records, which fit in one OpenAlex API page. It has no API-key option and should not be used for a multi-page acquisition against current cursor authentication rules. Keep the limit within one page until authenticated cursor support is available. For an interrupted run, rerun the same command: the CLI resumes from the atomic `<output>.checkpoint.json` file. Use `--checkpoint PATH` to choose another checkpoint location. Checkpoints are bound to the requested limit and preserve the accumulated normalized records and next cursor; invalid or incompatible checkpoint files fail before a request is made. Successful completion removes the checkpoint.
 
+### Optional SPECTER2 similarity index
+
+This separate pipeline downloads pinned public model weights on first use. Install its optional requirements and pass a normalized source release, which retains title and abstract inputs:
+
+```sh
+python3 -m pip install -r requirements-embeddings.txt
+python3 -m pipelines.analytics.embed_papers \
+  --input datasets/releases/openalex-sample.json \
+  --output-dir datasets/releases/openalex-specter2 \
+  --batch-size 16 --checkpoint-every 256 --device cpu
+python3 -m pipelines.analytics.query_embeddings \
+  --index-dir datasets/releases/openalex-specter2 --paper-id https://openalex.org/W123 --top-k 10
+```
+
+The encoder uses pinned base and proximity-adapter revisions, a maximum of 10,000 works, a maximum batch size of 64, and a maximum sequence length of 512. A checkpoint is bound to the source-file SHA-256, release ID, model revisions, device, software versions, and title/abstract hashes. Rerunning with matching inputs resumes completed records; incompatible checkpoints fail. The output includes `embeddings.jsonl`, `papers.hnsw`, `topics.hnsw`, label maps, and `manifest.json`. Quality checks verify finite, unit-length vectors and self-retrieval from both indexes. Model inference is optional and is not part of the standard build or CI.
+
 ### Additional source adapters
 
 Install the Python dependency used to read Zstandard shards:
@@ -120,7 +136,7 @@ pnpm typecheck
 pnpm lint
 pnpm build
 python3 -m unittest discover -s tests -v
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 pnpm exec wrangler types --check worker-env.d.ts
 pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
 pnpm exec wrangler deploy --dry-run

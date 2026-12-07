@@ -50,7 +50,7 @@ The pipeline copies OpenAlex's `primary_topic` label and field into the normaliz
 
 The atlas map's coordinates are layout coordinates. Synthetic fixture positions are hand-set. In generated releases, fields occupy deterministic horizontal bands and topic labels are alphabetically ordered within each field. Neither layout is a semantic map.
 
-The repository does not generate paper embeddings, train or run a clustering algorithm, create similarity neighborhoods, or track cluster lineage. No visual distance or node proximity should be interpreted as measured similarity or community membership.
+The separate optional SPECTER2 pipeline produces L2-normalized title-and-abstract vectors using immutable base-model and proximity-adapter revisions. It writes input and model fingerprints, bounded checkpoints, paper HNSW indexes, and normalized topic-centroid HNSW indexes. Its query command returns similar papers and related taxonomy topics for an indexed paper. It does not change atlas coordinates, which remain taxonomy layout coordinates. This pipeline does not cluster works or track cluster lineage, and no map distance should be interpreted as measured similarity or community membership.
 
 ## Identity resolution and concept migration
 
