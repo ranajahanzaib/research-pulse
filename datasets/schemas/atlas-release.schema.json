@@ -16,6 +16,8 @@
     "source_population_count_context": {"type": ["integer", "null"], "minimum": 0},
     "year_range": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
     "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}},
+    "concepts": {"type": "array", "items": {"$ref": "#/$defs/concept"}},
+    "concept_coverage": {"$ref": "#/$defs/conceptCoverage"},
     "works": {"type": "array", "items": {"type": "object"}},
     "coverage": {"type": "object"},
     "quality": {"type": "object"},
@@ -47,6 +49,36 @@
             }
           }
         }
+      }
+    },
+    "concept": {
+      "type": "object",
+      "required": ["id", "label", "documents", "fields", "year_range", "adoption", "citation_flows", "related_concepts", "representative_works"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "documents": {"type": "integer", "minimum": 0},
+        "fields": {"type": "array", "items": {"type": "string"}},
+        "year_range": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+        "adoption": {"type": "array", "items": {"type": "object", "required": ["field", "year", "works", "cohort_works", "share"], "properties": {"field": {"type": "string"}, "year": {"type": "integer"}, "works": {"type": "integer", "minimum": 0}, "cohort_works": {"type": "integer", "minimum": 1}, "share": {"type": "number", "minimum": 0, "maximum": 1}}}},
+        "citation_flows": {"type": "array", "items": {"type": "object", "required": ["source_field", "target_field", "observed_reference_edges"], "properties": {"source_field": {"type": "string"}, "target_field": {"type": "string"}, "observed_reference_edges": {"type": "integer", "minimum": 1}, "source_works": {"type": "integer", "minimum": 1}, "target_works": {"type": "integer", "minimum": 1}}}},
+        "related_concepts": {"type": "array", "items": {"type": "object", "required": ["concept", "shared_abstracts", "relationship_type"], "properties": {"concept": {"type": "string"}, "shared_abstracts": {"type": "integer", "minimum": 1}, "relationship_type": {"const": "inferred_abstract_co-mention"}}}},
+        "representative_works": {"type": "array", "items": {"type": "object", "required": ["id", "year", "field"], "properties": {"id": {"type": "string"}, "title": {"type": ["string", "null"]}, "year": {"type": "integer"}, "field": {"type": "string"}, "doi": {"type": ["string", "null"]}, "cited_by_count": {"type": ["integer", "null"]}}}}
+      }
+    },
+    "conceptCoverage": {
+      "type": "object",
+      "required": ["release_works", "abstracts_available", "eligible_abstracts", "publication_year_known", "field_known", "concepts_retained", "observed_within_release_reference_edges", "thresholds", "method"],
+      "properties": {
+        "release_works": {"type": "integer", "minimum": 0},
+        "abstracts_available": {"type": "integer", "minimum": 0},
+        "eligible_abstracts": {"type": "integer", "minimum": 0},
+        "publication_year_known": {"type": "integer", "minimum": 0},
+        "field_known": {"type": "integer", "minimum": 0},
+        "concepts_retained": {"type": "integer", "minimum": 0},
+        "observed_within_release_reference_edges": {"type": "integer", "minimum": 0},
+        "thresholds": {"type": "object"},
+        "method": {"type": "string"}
       }
     }
   }

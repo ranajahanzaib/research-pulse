@@ -38,6 +38,20 @@ def dispatch(path, query, data):
 
     topics = data.get("topics") or []
     papers = data.get("works") or []
+    concepts = data.get("concepts") or []
+    if path == "/api/v1/concepts":
+        search = query.get("q", [""])[0].casefold()
+        field = query.get("field", [""])[0].casefold()
+        found = [concept for concept in concepts
+                 if search in concept.get("label", "").casefold()
+                 and (not field or any(value.casefold() == field for value in concept.get("fields", [])))]
+        found.sort(key=lambda concept: (-int(concept.get("documents") or 0), concept.get("label", "").casefold()))
+        result, status = _page(found, query)
+        result.update({"release_id": release_id, "synthetic": data.get("synthetic", False),
+                       "source": data.get("source"), "corpus": data.get("corpus"),
+                       "coverage": data.get("concept_coverage"),
+                       "method": data.get("metric_method", {}).get("concept_extraction")})
+        return result, status
     if path == "/api/v1/topics":
         search = query.get("q", [""])[0].casefold()
         field = query.get("field", [""])[0].casefold()
@@ -62,6 +76,35 @@ def dispatch(path, query, data):
         return _page(results, query)
 
     parts = path.strip("/").split("/")
+    if len(parts) >= 4 and parts[:3] == ["api", "v1", "concepts"]:
+        concept_id = unquote(parts[3])
+        concept = next((item for item in concepts if item.get("id") == concept_id), None)
+        if concept is None:
+            return {"error": {"code": "not_found", "message": "Concept not found in this release"}}, 404
+        metadata = {"release_id": release_id, "synthetic": data.get("synthetic", False),
+                    "source": data.get("source"), "corpus": data.get("corpus"),
+                    "coverage": data.get("concept_coverage")}
+        if len(parts) == 4:
+            return {**metadata, "concept": concept}, 200
+        if len(parts) == 5 and parts[4] == "adoption":
+            result, status = _page(concept.get("adoption", []), query)
+            result.update({**metadata, "concept_id": concept_id,
+                           "denominator": "abstract-covered works in the same field and publication year"})
+            return result, status
+        if len(parts) == 5 and parts[4] == "citations":
+            result, status = _page(concept.get("citation_flows", []), query)
+            result.update({**metadata, "concept_id": concept_id,
+                           "relation_type": "observed_reference_list_edges_within_release"})
+            return result, status
+        if len(parts) == 5 and parts[4] == "related":
+            result, status = _page(concept.get("related_concepts", []), query)
+            result.update({**metadata, "concept_id": concept_id,
+                           "relation_type": "inferred_same_abstract_co-mention"})
+            return result, status
+        if len(parts) == 5 and parts[4] == "works":
+            result, status = _page(concept.get("representative_works", []), query)
+            result.update({**metadata, "concept_id": concept_id})
+            return result, status
     if len(parts) >= 4 and parts[:3] == ["api", "v1", "topics"]:
         topic_id = unquote(parts[3])
         topic = next((t for t in topics if t.get("id") == topic_id), None)

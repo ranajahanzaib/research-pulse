@@ -3,7 +3,7 @@ import { create } from "zustand";
 type AtlasState = {
   selectedTopicId: string | null;
   activeFields: string[];
-  view: "map" | "trends" | "field-mix" | "growth" | "papers" | "openalex";
+  view: "map" | "trends" | "field-mix" | "growth" | "papers" | "openalex" | "concepts";
   query: string;
   selectTopic: (id: string | null) => void;
   toggleField: (field: string) => void;

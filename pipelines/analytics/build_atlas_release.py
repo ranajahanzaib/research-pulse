@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from pipelines.analytics.trend_metrics import compute_trend_metrics, evaluate_forward_signal
+from pipelines.analytics.concept_adoption import extract_concept_adoption
 from pipelines.ingestion.resolve_publications import resolve_publications
 
 MAX_ATLAS_TOPICS = 1000
@@ -76,7 +77,9 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
         field = sorted(candidates, key=lambda item: (-item[0], item[1].casefold()))[0][1] if candidates else "Unknown"
         grouped[field].append(name)
     fields = sorted(grouped, key=str.casefold)
-    trend_metrics = compute_trend_metrics(list(unique.values()), datetime.now(timezone.utc).year)
+    as_of_year = datetime.now(timezone.utc).year
+    trend_metrics = compute_trend_metrics(list(unique.values()), as_of_year)
+    concepts, concept_coverage = extract_concept_adoption(list(unique.values()), as_of_year)
     topics = []
     for fi, field in enumerate(fields):
         names = sorted(grouped[field], key=str.casefold)
@@ -127,6 +130,8 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
         "year_range": [years[0], years[-1]] if years else None,
         "topics": topics,
         "works": papers,
+        "concepts": concepts,
+        "concept_coverage": concept_coverage,
         "coverage": {"works": total, "primary_topic_assigned": assignment_count,
                      "publication_year_known": valid_year_count, "years": years,
                      "topics_total": len(by_topic), "topics_in_atlas": len(topics),
@@ -144,10 +149,12 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
                     "citation_count_coverage": sum(w.get("cited_by_count") is not None for w in unique.values()) / total if total else None,
                     "identity_resolution": identity_audit},
         "trend_evaluation": evaluate_forward_signal(list(unique.values()), trend_metrics),
-        "metric_method": {"partial_year_excluded": datetime.now(timezone.utc).year,
+        "metric_method": {"partial_year_excluded": as_of_year,
                           "field_normalization": "Mean of annual topic share within its assigned field over the available five-year cohort.",
                           "age_normalization": "Topic share across the last five complete publication-year cohorts; cohort is unavailable with fewer than two works.",
-                          "frontier_evaluation": "One-year temporal holdout with Spearman rank correlation and positive-growth precision; descriptive, not predictive certainty."},
+                          "frontier_evaluation": "One-year temporal holdout with Spearman rank correlation and positive-growth precision; descriptive, not predictive certainty.",
+                          "concept_extraction": concept_coverage["method"],
+                          "concept_relationships": "Within-release reference-list edges are observed citations. Same-abstract term co-mentions are inferred relationships, not citation edges."},
         "notice": ("Synthetic fixture-derived release; all records and metrics are test data." if source_release.get("synthetic") else
                    "Metrics and yearly shares describe only this bounded acquired release. The API acquisition is not a representative sample; do not interpret its trend as global academic attention. The current UTC year is excluded from annual metrics."),
     }
