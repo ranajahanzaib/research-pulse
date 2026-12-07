@@ -58,7 +58,7 @@ pnpm typecheck
 pnpm lint
 pnpm build
 python3 -m unittest discover -s tests -v
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
 python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
 python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null

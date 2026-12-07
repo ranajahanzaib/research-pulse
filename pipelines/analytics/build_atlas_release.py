@@ -10,6 +10,8 @@ import tempfile
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+from pipelines.analytics.trend_metrics import compute_trend_metrics, evaluate_forward_signal
+from pipelines.ingestion.resolve_publications import resolve_publications
 
 MAX_ATLAS_TOPICS = 1000
 FIELD_PALETTE = {
@@ -33,13 +35,14 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
     works = source_release.get("works", [])
     if not isinstance(works, list):
         raise ValueError("source release works must be a JSON array")
+    canonical_works, identity_audit = resolve_publications(works)
     unique = {}
     duplicate_ids = 0
     duplicate_conflicts = 0
-    for work in works:
+    for work in canonical_works:
         if not isinstance(work, dict):
             continue
-        work_id = work.get("work_id")
+        work_id = work.get("work_id") or work.get("canonical_id")
         if work_id and work_id in unique:
             duplicate_ids += 1
             duplicate_conflicts += work != unique[work_id]
@@ -54,6 +57,8 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
     valid_year_count = 0
     for work in unique.values():
         year = _year(work.get("publication_year"))
+        if year is not None and year >= datetime.now(timezone.utc).year:
+            year = None
         if year is not None:
             year_counts[year] += 1
             valid_year_count += 1
@@ -71,39 +76,39 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
         field = sorted(candidates, key=lambda item: (-item[0], item[1].casefold()))[0][1] if candidates else "Unknown"
         grouped[field].append(name)
     fields = sorted(grouped, key=str.casefold)
+    trend_metrics = compute_trend_metrics(list(unique.values()), datetime.now(timezone.utc).year)
     topics = []
     for fi, field in enumerate(fields):
         names = sorted(grouped[field], key=str.casefold)
         x = 8 + 84 * (fi + 0.5) / max(len(fields), 1)
         for rank, name in enumerate(names):
             assigned = by_topic[name]
-            counts_by_year = Counter(year for _, year in assigned if year is not None)
-            yearly = [{"year": year, "papers": counts_by_year[year],
-                       "release_share": counts_by_year[year] / year_counts[year]}
-                      for year in sorted(counts_by_year) if year_counts[year] > 0]
+            metric = trend_metrics.get(name, {})
+            yearly = metric.get("history", [])
             share = len(assigned) / assignment_count if assignment_count else None
-            growth = None
-            if len(yearly) > 1 and yearly[0]["release_share"] > 0:
-                growth = yearly[-1]["release_share"] / yearly[0]["release_share"] - 1
+            growth = metric.get("growth")
             topics.append({
                 "id": "openalex-topic-" + hashlib.sha1(name.casefold().encode()).hexdigest()[:12],
                 "name": name, "field": field,
                 "color": FIELD_PALETTE.get(field.casefold(), FIELD_PALETTE["unknown"]),
                 "papers": len(assigned), "share": share, "growth": growth,
+                "field_normalized_share": metric.get("field_normalized_share"),
+                "age_matched_share": metric.get("age_matched_share"),
+                "cohort_year_range": metric.get("cohort_year_range"),
                 "x": x, "y": 8 + 84 * (rank + 0.5) / max(len(names), 1), "size": 1,
                 "history": yearly,
             })
 
     papers = []
     for work_id, work in unique.items():
-        papers.append({"id": work_id, "title": work.get("title"),
+        papers.append({"id": work_id, "canonical_id": work.get("canonical_id"), "title": work.get("title"),
                        "publication_year": _year(work.get("publication_year")), "doi": work.get("doi"),
                        "primary_topic": work.get("primary_topic"), "field": work.get("field"),
                        "citation_count": work.get("cited_by_count"),
                        "type": work.get("type"), "language": work.get("language"),
                        "authors": work.get("authors"), "is_open_access": work.get("is_open_access"),
                        "referenced_works": work.get("referenced_works"),
-                       "provenance": work.get("provenance")})
+                       "provenance": work.get("provenance"), "source_records": work.get("source_records")})
     total = len(unique)
     valid_ids = sum(bool(w.get("work_id")) for w in unique.values())
     years = sorted(year_counts)
@@ -135,9 +140,15 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
                     "field_coverage": sum(bool(w.get("field")) for w in unique.values()) / total if total else None,
                     "abstract_coverage": sum(w.get("abstract_inverted_index") is not None for w in unique.values()) / total if total else None,
                     "author_coverage": sum(bool(w.get("authors")) for w in unique.values()) / total if total else None,
-                    "citation_count_coverage": sum(w.get("cited_by_count") is not None for w in unique.values()) / total if total else None},
+                    "citation_count_coverage": sum(w.get("cited_by_count") is not None for w in unique.values()) / total if total else None,
+                    "identity_resolution": identity_audit},
+        "trend_evaluation": evaluate_forward_signal(list(unique.values()), trend_metrics),
+        "metric_method": {"partial_year_excluded": datetime.now(timezone.utc).year,
+                          "field_normalization": "Mean of annual topic share within its assigned field over the available five-year cohort.",
+                          "age_normalization": "Topic share across the last five complete publication-year cohorts; cohort is unavailable with fewer than two works.",
+                          "frontier_evaluation": "One-year temporal holdout with Spearman rank correlation and positive-growth precision; descriptive, not predictive certainty."},
         "notice": ("Synthetic fixture-derived release; all records and metrics are test data." if source_release.get("synthetic") else
-                   "Metrics and yearly shares describe only this bounded acquired release. The API acquisition is not a representative sample; do not interpret its trend as global academic attention. Recent-year coverage may be incomplete."),
+                   "Metrics and yearly shares describe only this bounded acquired release. The API acquisition is not a representative sample; do not interpret its trend as global academic attention. The current UTC year is excluded from annual metrics."),
     }
 
 
