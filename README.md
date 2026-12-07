@@ -108,6 +108,7 @@ Local Read-Only JSON API      Web Application
 | Component              | Path                                         | Description                                                                                  |
 | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | **Data Ingestion**     | `pipelines/ingestion/openalex.py`            | Bounded cursor ingestion with DOI normalization and SHA-256 manifest generation.             |
+|                        | `pipelines/ingestion/semantic_scholar.py`, `pipelines/ingestion/pes2o_v3.py` | Resumable Semantic Scholar search and pinned peS2o V3 shard ingestion with source-specific terms and checksums. |
 | **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Conservative identity resolution, complete-year topic shares, normalized trends, holdout diagnostics, and quality/coverage scoring. |
 | **Release Validation** | `pipelines/validation/validate_release.py`   | Python release-invariant checks and optional sidecar size, digest, and ID verification.        |
 | **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                         |
@@ -240,6 +241,20 @@ python3 pipelines/validation/validate_release.py datasets/releases/openalex-atla
 
 _Note: Generated releases in `datasets/releases/` are git-ignored so source-derived snapshots do not get committed with the code. They can be regenerated from the acquisition pipeline._
 
+Other sources use the same bounded JSON release envelope and a SHA-256 sidecar. Install the Zstandard reader dependency before reading a peS2o shard:
+
+```sh
+python3 -m pip install -r requirements-ingestion.txt
+export SEMANTIC_SCHOLAR_API_KEY  # optional; omit for keyless access
+python3 pipelines/ingestion/semantic_scholar.py \
+  --query 'climate science' --limit 100 --output datasets/releases/semantic-climate.json
+python3 pipelines/ingestion/pes2o_v3.py \
+  --input datasets/source/train-0000-of-0136.zst --revision COMMIT_SHA \
+  --limit 100 --output datasets/releases/pes2o-sample.json
+```
+
+The peS2o command reads a local shard and retains only paper identifiers and dated source metadata, not the shard's full text. Semantic Scholar's API does not provide an immutable dataset revision; releases record the API version and retrieval timestamp instead. Review the [source licensing and acquisition boundaries](docs/data-sources.md) before publishing or redistributing any source-derived release.
+
 ---
 
 ## REST API Reference
@@ -299,7 +314,7 @@ pnpm --filter @research-frontier-atlas/web exec playwright install chromium
 pnpm --filter @research-frontier-atlas/web e2e
 
 # Compile the Python modules
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 pnpm exec wrangler types --check worker-env.d.ts
 pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
 pnpm exec wrangler deploy --dry-run
@@ -310,6 +325,7 @@ python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
 # Check schema files are valid JSON (not full JSON Schema validation)
 python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
 python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null
+python3 -m json.tool datasets/schemas/research-source-release.schema.json >/dev/null
 ```
 
 These checks mirror [the CI workflow](.github/workflows/ci.yml). `validate_release.py` runs its own Python invariant checks; it does not execute the JSON Schema files.

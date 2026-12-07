@@ -17,7 +17,7 @@ Generated releases are written to `datasets/releases/`, which is git-ignored. Th
 
 ## Local research workflow
 
-Install workspace dependencies with `pnpm install`, then acquire, build, and validate a release:
+Install workspace dependencies with `pnpm install`, then acquire, build, and validate an OpenAlex release:
 
 ```sh
 mkdir -p datasets/releases
@@ -29,6 +29,32 @@ python3 pipelines/validation/validate_release.py datasets/releases/openalex-atla
 ```
 
 The included CLI defaults to 100 records, which fit in one OpenAlex API page. It has no API-key option and should not be used for a multi-page acquisition against current cursor authentication rules. Keep the limit within one page until authenticated cursor support is available. For an interrupted run, rerun the same command: the CLI resumes from the atomic `<output>.checkpoint.json` file. Use `--checkpoint PATH` to choose another checkpoint location. Checkpoints are bound to the requested limit and preserve the accumulated normalized records and next cursor; invalid or incompatible checkpoint files fail before a request is made. Successful completion removes the checkpoint.
+
+### Additional source adapters
+
+Install the Python dependency used to read Zstandard shards:
+
+```sh
+python3 -m pip install -r requirements-ingestion.txt
+```
+
+Semantic Scholar uses a query-scoped bulk API search and resumes with its continuation token. A key is optional and should be supplied through the environment:
+
+```sh
+export SEMANTIC_SCHOLAR_API_KEY  # optional; omit for keyless access
+python3 pipelines/ingestion/semantic_scholar.py \
+  --query 'climate science' --limit 100 --output datasets/releases/semantic-climate.json
+```
+
+For peS2o V3, select a shard under `data/v3` and a pinned repository commit. The command scans only one shard, stops at the requested cap, and never writes full-text content into the release:
+
+```sh
+python3 pipelines/ingestion/pes2o_v3.py \
+  --input datasets/source/train-0000-of-0136.zst --revision COMMIT_SHA \
+  --limit 100 --output datasets/releases/pes2o-sample.json
+```
+
+Both adapters write a source release and SHA-256 sidecar, preserve metadata coverage and source attribution, refuse to overwrite existing outputs, and retain checkpoints when acquisition fails. See [source terms and dataset revision limits](data-sources.md#semantic-scholar-academic-graph-api).
 
 Browser checks use a six-work synthetic release generated from `tests/e2e/prepare_release.py`. After building the static site and installing Chromium with `pnpm --filter @research-frontier-atlas/web exec playwright install chromium`, run `pnpm --filter @research-frontier-atlas/web e2e`. The browser suite covers each workspace view in both themes, collection restore and export, the generated release path, and a narrow viewport. Screenshots are written under `test-results/visual/`.
 
@@ -94,16 +120,17 @@ pnpm typecheck
 pnpm lint
 pnpm build
 python3 -m unittest discover -s tests -v
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 pnpm exec wrangler types --check worker-env.d.ts
 pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
 pnpm exec wrangler deploy --dry-run
 python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
 python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
 python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null
+python3 -m json.tool datasets/schemas/research-source-release.schema.json >/dev/null
 ```
 
-The Python suite currently contains 20 unit tests. CI does not run browser end-to-end tests, visual regression tests, accessibility automation, live OpenAlex calls, generated-release performance benchmarks, or a live Cloudflare deployment. The static build and Wrangler dry run do not verify an account's Git integration, secrets, rate-limit namespace, or remote runtime behavior.
+The Python suite covers source pagination, checkpoint recovery, schema validation, and analytics. CI does not run live source API calls, process a full peS2o shard, run generated-release performance benchmarks, or deploy to a live Cloudflare account. The static build and Wrangler dry run do not verify an account's Git integration, secrets, rate-limit namespace, or remote runtime behavior.
 
 ## Troubleshooting
 
