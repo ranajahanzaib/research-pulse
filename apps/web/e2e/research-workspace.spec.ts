@@ -50,7 +50,7 @@ test("generated release renders, can be saved, restored, and exported", async ({
 });
 
 test("research views render across themes and fit a narrow viewport", async ({ page }) => {
-  await page.route(/\/api\/releases\/current$/, (route) => route.fulfill({ status: 404, json: { error: "No published release" } }));
+  await mockPublishedRelease(page);
   await page.route("**/api/openalex/works**", (route) => route.fulfill({
     json: { meta: { count: 1 }, results: [{
       id: "https://openalex.org/W1", doi: null, title: "Browser test work", publication_year: 2022,
@@ -59,10 +59,11 @@ test("research views render across themes and fit a narrow viewport", async ({ p
   }));
   await page.addInitScript(() => window.localStorage.setItem("research-pulse-theme", "dark"));
   await page.goto("/");
+  await page.getByLabel("Select atlas release").selectOption("published");
   await expect(page.locator(".shell")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const nav = page.getByRole("navigation", { name: "Workspace views" });
-  const views = ["Atlas map", "Topic trends", "Field mix", "Growth signals", "Topic browser", "Live OpenAlex"];
+  const views = ["Atlas map", "Topic trends", "Field mix", "Growth signals", "Topic browser", "Concept migration", "Live OpenAlex"];
   await mkdir(visualDirectory, { recursive: true });
 
   for (const theme of ["dark", "light"] as const) {
@@ -72,6 +73,11 @@ test("research views render across themes and fit a narrow viewport", async ({ p
       await nav.getByRole("button", { name: view, exact: true }).click();
       await expect(nav.getByRole("button", { name: view, exact: true })).toHaveAttribute("aria-pressed", "true");
       if (view === "Live OpenAlex") await expect(page.getByText("Browser test work")).toBeVisible();
+      else if (view === "Concept migration") {
+        await expect(page.getByRole("heading", { name: "Concept migration" })).toBeVisible();
+        await page.getByRole("button", { name: /quantum sensing/ }).click();
+        await expect(page.getByRole("heading", { name: /quantum sensing/i })).toBeVisible();
+      }
       else await expect(page.locator(".map-stage")).toBeVisible();
       const image = await page.screenshot({
         path: resolve(visualDirectory, `${theme}-${String(index + 1).padStart(2, "0")}.png`),
@@ -83,7 +89,7 @@ test("research views render across themes and fit a narrow viewport", async ({ p
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await nav.getByRole("button", { name: "Topic browser", exact: true }).click();
+  await nav.getByRole("button", { name: "Concept migration", exact: true }).click();
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
@@ -96,6 +102,6 @@ test("research views render across themes and fit a narrow viewport", async ({ p
     .filter((element) => element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1)
     .slice(0, 12));
   expect(widths.content, `Overflowing elements: ${JSON.stringify(overflowingElements)}`).toBeLessThanOrEqual(widths.viewport);
-  const mobile = await page.screenshot({ path: resolve(visualDirectory, "mobile-topic-browser.png"), fullPage: true, animations: "disabled" });
+  const mobile = await page.screenshot({ path: resolve(visualDirectory, "mobile-concept-migration.png"), fullPage: true, animations: "disabled" });
   expect(mobile.byteLength).toBeGreaterThan(5_000);
 });

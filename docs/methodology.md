@@ -56,13 +56,17 @@ The repository does not generate paper embeddings, train or run a clustering alg
 
 The OpenAlex adapter preserves source work IDs and normalizes DOI strings by removing common URL/prefix forms and lowercasing them. The release builder deduplicates by exact work ID only. DOI normalization is not cross-source identity resolution, and records with different source IDs are not merged based on DOI or title. Conflicts are reported rather than adjudicated.
 
-The release builder uses current primary-topic labels as provided by the acquisition. It does not map deprecated or renamed concepts/topics across taxonomy versions, build topic ancestry, or infer migration between concepts. Comparisons across separately generated releases therefore require an explicit external mapping that this project does not provide.
+The release builder uses current primary-topic labels as provided by the acquisition. It does not map deprecated or renamed concepts/topics across taxonomy versions or build topic ancestry. Separately, concept adoption is extracted from abstracts included in the same bounded release. It lowercases tokens, removes a documented stopword list, and retains unigrams and adjacent bigrams appearing in at least two works, two known fields, and two complete publication years. At most 500 terms are retained, ordered by document frequency and then label. This is lexical extraction, not a taxonomy migration map or a semantic model.
+
+For each retained term, the annual field adoption share is the number of abstract-covered works containing that term divided by all abstract-covered works with a known field in that same field and year. Only years before the current UTC year qualify. The release reports abstract, year, field, and retained-concept coverage so missing abstracts and metadata are visible. These shares describe only the acquired release and must not be interpreted as global prevalence.
+
+Concept relationship evidence has two distinct meanings. A citation flow is an observed direct `referenced_works` edge whose source and target are both present in the release; it is grouped by the fields of works that contain the concept. Related concepts are inferred from terms co-occurring in the same abstract. Co-mentions are not citations, proof of influence, or synonym relationships. Representative publications are selected from the works in which the term occurs.
 
 ## Citation data
 
 The acquisition preserves each work's `referenced_works` list and `cited_by_count`. The release contains those fields and the local API can return references or find citing works that are present in the same release. This is not a complete citation graph: references outside the bounded release cannot be returned by the local citation endpoint. `cited_by_count` is the upstream count at retrieval time and is not reconstructed as a time series.
 
-The project does not implement citation-window eligibility, historical citation counts, field/age-normalized citation impact, citation-flow visualizations, or a publication-growth versus citation-activity analysis. A lifetime citation count must not be treated as historical citation activity.
+The project does not implement citation-window eligibility, historical citation counts, field/age-normalized citation impact, or a publication-growth versus citation-activity analysis. A lifetime citation count must not be treated as historical citation activity. Concept citation flows are direct reference-list edges inside the bounded release and do not represent a complete graph.
 
 ## Coverage and statistical limitations
 
