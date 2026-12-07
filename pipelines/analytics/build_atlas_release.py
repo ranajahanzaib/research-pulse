@@ -93,6 +93,7 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
                 "color": FIELD_PALETTE.get(field.casefold(), FIELD_PALETTE["unknown"]),
                 "papers": len(assigned), "share": share, "growth": growth,
                 "field_normalized_share": metric.get("field_normalized_share"),
+                "field_history": metric.get("field_history", []),
                 "age_matched_share": metric.get("age_matched_share"),
                 "cohort_year_range": metric.get("cohort_year_range"),
                 "x": x, "y": 8 + 84 * (rank + 0.5) / max(len(names), 1), "size": 1,

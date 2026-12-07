@@ -34,6 +34,7 @@ def compute_trend_metrics(works, as_of_year, partial_year=True, minimum_cohort=2
     cohort_years = [year for year in years if end - 4 <= year <= end]
     for topic in {name for counts in topics_by_year.values() for name in counts}:
         history = []
+        field_history = []
         field_counts = Counter()
         for year in years:
             count = topics_by_year[year][topic]
@@ -42,8 +43,8 @@ def compute_trend_metrics(works, as_of_year, partial_year=True, minimum_cohort=2
             field = sorted(field_candidates, key=lambda x: (-x[0], x[1].casefold()))[0][1] if field_candidates else "Unknown"
             field_total = fields_by_year[year][field]
             field_share = topic_field_year[(year, field)][topic] / field_total if field_total else None
-            history.append({"year": year, "papers": count, "release_share": count / total if total else None,
-                            "field": field, "field_share": field_share})
+            history.append({"year": year, "papers": count, "release_share": count / total if total else None})
+            field_history.append({"year": year, "field": field, "field_share": field_share})
             field_counts[field] += count
         selected = [row for row in history if row["year"] in cohort_years]
         cohort_count = sum(row["papers"] for row in selected)
@@ -52,8 +53,10 @@ def compute_trend_metrics(works, as_of_year, partial_year=True, minimum_cohort=2
         first, last = history[0], history[-1]
         growth = ((last["release_share"] / first["release_share"] - 1)
                   if len(history) > 1 and first["release_share"] else None)
-        field_shares = [row["field_share"] for row in selected if row["field_share"] is not None]
+        selected_field_shares = [row for row in field_history if row["year"] in cohort_years]
+        field_shares = [row["field_share"] for row in selected_field_shares if row["field_share"] is not None]
         result[topic] = {"history": history, "growth": growth,
+                         "field_history": field_history,
                          "field": sorted(field_counts, key=lambda f: (-field_counts[f], f.casefold()))[0],
                          "field_normalized_share": (sum(field_shares) / len(field_shares) if field_shares else None),
                          "age_matched_share": age_matched_share,
