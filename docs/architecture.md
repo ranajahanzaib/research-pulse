@@ -14,7 +14,7 @@ Live search screen → /api/openalex/works → Worker → OpenAlex Works API
 ## Components
 
 - `pipelines/ingestion/openalex.py` retrieves a caller-limited set of works, normalizes selected fields, preserves source records and provenance, and writes a SHA-256 sidecar manifest. Its cursor requests currently have no API-key support; see [source scope and limits](data-sources.md#openalex-works).
-- `pipelines/analytics/build_atlas_release.py` deduplicates exact work IDs, computes primary-topic counts and release-relative shares, reports coverage/quality, assigns deterministic field-band coordinates, and writes a release plus manifest.
+- `pipelines/ingestion/resolve_publications.py` conservatively merges cross-source records by normalized DOI when titles and years do not conflict, preserving source records and emitting an identity audit. `pipelines/analytics/build_atlas_release.py` computes complete-year topic shares, field and cohort-normalized measures, forward holdout diagnostics, coverage/quality, deterministic field-band coordinates, and writes a release plus manifest.
 - `pipelines/validation/validate_release.py` checks release invariants in Python and verifies the adjacent manifest's size, digest, and release ID when present. It does not load or execute the JSON Schema files; CI separately checks those schema files parse as JSON.
 - `apps/api` is a local, read-only Python HTTP server. It loads a JSON release file and dispatches bounded in-memory queries. It has no database adapter.
 - `apps/web` is a statically exported Next.js application. The workspace imports `datasets/fixtures/atlas.json` for its maps/charts/table and offers a separate Live OpenAlex works search. It does not load a generated atlas release from the local API.

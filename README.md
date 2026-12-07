@@ -108,7 +108,7 @@ Local Read-Only JSON API      Web Application
 | Component              | Path                                         | Description                                                                                  |
 | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | **Data Ingestion**     | `pipelines/ingestion/openalex.py`            | Bounded cursor ingestion with DOI normalization and SHA-256 manifest generation.             |
-| **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Topic aggregation, release-relative shares, and quality/coverage scoring.                    |
+| **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Conservative identity resolution, complete-year topic shares, normalized trends, holdout diagnostics, and quality/coverage scoring. |
 | **Release Validation** | `pipelines/validation/validate_release.py`   | Python release-invariant checks and optional sidecar size, digest, and ID verification.        |
 | **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                         |
 | **Interactive Web UI** | `apps/web/`                                  | Static-exported Next.js workspace with fixture-based atlas views and a live OpenAlex search. |
@@ -264,7 +264,7 @@ pnpm lint
 pnpm build
 
 # Compile the Python modules
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 
 # Check release invariants and the bundled fixture manifest, if present
 python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json

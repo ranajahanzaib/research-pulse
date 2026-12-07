@@ -8,6 +8,8 @@ The ingestion pipeline requests OpenAlex Works records with a caller-selected li
 
 The release builder removes exact duplicate `work_id` values, keeps the first occurrence, and counts later duplicates and record conflicts. Records without a valid publication year remain in the release-level topic counts when they have a primary topic, but they are excluded from year-specific totals. Publication years outside 1000–2100 are treated as unavailable. A work can have at most one primary topic in this model; it is not fractionally assigned among topics.
 
+Before building an atlas, `resolve_publications` can combine multi-source records by normalized DOI. A DOI group is merged only when its non-empty normalized titles and years agree. Conflicting records remain separate and appear in the identity audit. Records without DOI remain separate, and source identifiers are namespaced by source; title similarity alone never merges works. The canonical record retains the original source records and their identifiers. This conservative policy can leave true duplicates unmatched, but avoids silently joining ambiguous records.
+
 The `corpus` field is a human-readable scope statement, not a machine-enforced filter. A reproducible release should record the source, query/filter definition, retrieval time, requested limit, actual record count, and source revision where available. The current CLI records the request limit and time but does not expose arbitrary query filters or an OpenAlex snapshot revision.
 
 ## Publication shares
@@ -36,7 +38,9 @@ For each topic with valid yearly rows, the builder reports:
 last_observed_year_share / first_observed_year_share - 1
 ```
 
-It reports `null` when there are fewer than two observed years or the first observed share is zero. It uses each topic's first and last years with data, which need not be the same pair of years across topics. It does not annualize the change, adjust for a partial current year, smooth volatility, normalize by field or age, or test predictive value. The local `/api/v1/frontiers` endpoint sorts topics with non-null `growth` descending; “frontier” is a display label for this release-relative ranking, not a validated forecast.
+It reports `null` when there are fewer than two observed years or the first observed share is zero. It uses each topic's first and last complete years with data, which need not be the same pair across topics. The current UTC publication year is excluded from annual metrics because acquisition may be incomplete. `field_history` reports each year's topic share within its assigned field. `field_normalized_share` is the unweighted mean of that field share over available years in the five-year cohort. `age_matched_share` is the topic's share across the last five complete publication-year cohorts and is `null` when fewer than two works are available. These cohort-normalized measures control for publication-year cohort size; they do not adjust citation impact for age.
+
+The builder reports a one-year temporal holdout evaluation when enough observations exist: Spearman rank correlation between earlier share growth and subsequent share growth, and positive-growth precision among topics ranked as growing. The metrics are descriptive diagnostics, not proof of predictive performance. Reliable empirical conclusions require multiple non-synthetic, versioned releases with comparable scope and coverage. The local `/api/v1/frontiers` endpoint sorts topics with non-null `growth` descending; “frontier” remains a release-relative ranking, not a forecast guarantee.
 
 ## Topic and field assignment
 
@@ -63,7 +67,7 @@ The project does not implement citation-window eligibility, historical citation 
 ## Coverage and statistical limitations
 
 - A bounded cursor retrieval is selected API output, not a probability sample. Results must not be presented as estimates of global publication volume or attention without a defined sampling design and denominator.
-- Recent publication years may be incomplete. The current builder includes the latest observed year without a partial-year correction.
+- The current UTC year is excluded from annual trend calculations to avoid treating a partial year as complete. Historical release revisions or source backfills can still change past counts.
 - Missing publication years and primary topics affect year-level shares and topic assignment coverage. The release reports coverage; it does not impute missing values.
 - The builder counts one primary-topic assignment per work. It does not measure all secondary topic associations.
 - Taxonomy changes, source coverage changes, duplicate IDs, and conflicting metadata can affect comparisons between releases. The current tools report some quality indicators but do not harmonize those changes.
