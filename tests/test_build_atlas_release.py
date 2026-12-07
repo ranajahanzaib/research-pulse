@@ -6,6 +6,19 @@ from pipelines.analytics.build_atlas_release import build_atlas_release, write_r
 
 
 class AtlasReleaseBuilderTests(unittest.TestCase):
+    def test_builds_release_scoped_citation_intelligence(self):
+        release = build_atlas_release({"synthetic": True, "works": [
+            {"work_id": "citer", "publication_year": 2020, "primary_topic": "Alpha", "field": "Physics", "referenced_works": ["target"]},
+            {"work_id": "target", "publication_year": 2019, "primary_topic": "Beta", "field": "Biology", "referenced_works": []},
+        ]})
+        self.assertEqual(release["citation_intelligence"]["coverage"]["observed_within_release_edges"], 1)
+        citer = next(work for work in release["works"] if work["id"] == "citer")
+        self.assertEqual(citer["citation_metrics"]["observed_incoming_edges"], 0)
+        self.assertEqual(release["citation_intelligence"]["citation_flows"][0]["source_field"], "Physics")
+        beta_activity = next(row for row in release["citation_intelligence"]["attention_gap"]
+                             if row["topic"] == "Beta" and row["year"] == 2020)
+        self.assertEqual(beta_activity["observed_incoming_citations"], 1)
+
     def test_builds_yearly_counts_and_release_relative_shares(self):
         source = {"release_id": "bounded-test", "source": "OpenAlex Works API", "synthetic": False,
                   "works": [

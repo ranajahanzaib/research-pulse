@@ -18,6 +18,7 @@
     "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}},
     "concepts": {"type": "array", "items": {"$ref": "#/$defs/concept"}},
     "concept_coverage": {"$ref": "#/$defs/conceptCoverage"},
+    "citation_intelligence": {"$ref": "#/$defs/citationIntelligence"},
     "works": {"type": "array", "items": {"type": "object"}},
     "coverage": {"type": "object"},
     "quality": {"type": "object"},
@@ -79,6 +80,16 @@
         "observed_within_release_reference_edges": {"type": "integer", "minimum": 0},
         "thresholds": {"type": "object"},
         "method": {"type": "string"}
+      }
+    },
+    "citationIntelligence": {
+      "type": "object",
+      "required": ["edges", "citation_flows", "attention_gap", "coverage"],
+      "properties": {
+        "edges": {"type": "array", "items": {"type": "object", "required": ["source_id", "target_id"], "properties": {"source_id": {"type": "string"}, "target_id": {"type": "string"}}}},
+        "citation_flows": {"type": "array", "items": {"type": "object", "required": ["source_field", "target_field", "observed_reference_edges"], "properties": {"source_field": {"type": "string"}, "target_field": {"type": "string"}, "observed_reference_edges": {"type": "integer", "minimum": 1}}}},
+        "attention_gap": {"type": "array", "items": {"type": "object", "required": ["topic", "year", "publications", "observed_incoming_citations", "publication_growth", "citation_activity_growth", "growth_gap"], "properties": {"topic": {"type": "string"}, "year": {"type": "integer"}, "publications": {"type": "integer", "minimum": 0}, "observed_incoming_citations": {"type": "integer", "minimum": 0}, "publication_growth": {"type": ["number", "null"]}, "citation_activity_growth": {"type": ["number", "null"]}, "growth_gap": {"type": ["number", "null"]}}}},
+        "coverage": {"type": "object", "required": ["release_works", "works_with_references", "reference_lists_known", "raw_reference_ids", "observed_within_release_edges", "references_outside_release", "windows"], "properties": {"release_works": {"type": "integer", "minimum": 0}, "works_with_references": {"type": "integer", "minimum": 0}, "reference_lists_known": {"type": "integer", "minimum": 0}, "raw_reference_ids": {"type": "integer", "minimum": 0}, "observed_within_release_edges": {"type": "integer", "minimum": 0}, "references_outside_release": {"type": "integer", "minimum": 0}, "windows": {"type": "object"}}}
       }
     }
   }

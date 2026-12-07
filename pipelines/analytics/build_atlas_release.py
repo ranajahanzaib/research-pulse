@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from pipelines.analytics.trend_metrics import compute_trend_metrics, evaluate_forward_signal
 from pipelines.analytics.concept_adoption import extract_concept_adoption
+from pipelines.analytics.citation_intelligence import compute_citation_intelligence
 from pipelines.ingestion.resolve_publications import resolve_publications
 
 MAX_ATLAS_TOPICS = 1000
@@ -80,6 +81,7 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
     as_of_year = datetime.now(timezone.utc).year
     trend_metrics = compute_trend_metrics(list(unique.values()), as_of_year)
     concepts, concept_coverage = extract_concept_adoption(list(unique.values()), as_of_year)
+    citation_intelligence = compute_citation_intelligence(list(unique.values()), as_of_year)
     topics = []
     for fi, field in enumerate(fields):
         names = sorted(grouped[field], key=str.casefold)
@@ -105,6 +107,7 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
 
     papers = []
     for work_id, work in unique.items():
+        citation_metrics = citation_intelligence["works"].get(work_id, {})
         papers.append({"id": work_id, "canonical_id": work.get("canonical_id"), "title": work.get("title"),
                        "publication_year": _year(work.get("publication_year")), "doi": work.get("doi"),
                        "primary_topic": work.get("primary_topic"), "field": work.get("field"),
@@ -112,6 +115,7 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
                        "type": work.get("type"), "language": work.get("language"),
                        "authors": work.get("authors"), "is_open_access": work.get("is_open_access"),
                        "referenced_works": work.get("referenced_works"),
+                       "citation_metrics": citation_metrics,
                        "provenance": work.get("provenance"), "source_records": work.get("source_records")})
     total = len(unique)
     valid_ids = sum(bool(w.get("work_id")) for w in unique.values())
@@ -132,6 +136,7 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
         "works": papers,
         "concepts": concepts,
         "concept_coverage": concept_coverage,
+        "citation_intelligence": {key: value for key, value in citation_intelligence.items() if key != "works"},
         "coverage": {"works": total, "primary_topic_assigned": assignment_count,
                      "publication_year_known": valid_year_count, "years": years,
                      "topics_total": len(by_topic), "topics_in_atlas": len(topics),
@@ -154,7 +159,8 @@ def build_atlas_release(source_release, max_topics=MAX_ATLAS_TOPICS):
                           "age_normalization": "Topic share across the last five complete publication-year cohorts; cohort is unavailable with fewer than two works.",
                           "frontier_evaluation": "One-year temporal holdout with Spearman rank correlation and positive-growth precision; descriptive, not predictive certainty.",
                           "concept_extraction": concept_coverage["method"],
-                          "concept_relationships": "Within-release reference-list edges are observed citations. Same-abstract term co-mentions are inferred relationships, not citation edges."},
+                          "concept_relationships": "Within-release reference-list edges are observed citations. Same-abstract term co-mentions are inferred relationships, not citation edges.",
+                          "citation_intelligence": citation_intelligence["method"]},
         "notice": ("Synthetic fixture-derived release; all records and metrics are test data." if source_release.get("synthetic") else
                    "Metrics and yearly shares describe only this bounded acquired release. The API acquisition is not a representative sample; do not interpret its trend as global academic attention. The current UTC year is excluded from annual metrics."),
     }

@@ -6,6 +6,7 @@ import { OpenAlexSearch } from "@/components/openalex-search";
 import { TopicTable } from "@/components/topic-table";
 import { CollectionManager, type CollectionSnapshot } from "@/components/collection-manager";
 import { ConceptWorkbench } from "@/components/concept-workbench";
+import { CitationWorkbench } from "@/components/citation-workbench";
 import { Button } from "@/components/ui/button";
 import { atlasSchema, type Atlas } from "@/lib/atlas";
 import { canExportDataset, exportDatasetJson, exportMetricsCsv, exportViewSvg } from "@/lib/exports";
@@ -23,6 +24,7 @@ import {
   Database,
   Filter,
   GitBranch,
+  Network,
   Layers3,
   Search,
   Sparkles,
@@ -44,6 +46,7 @@ const nav = [
   { id: "growth", label: "Growth signals", icon: ArrowUpRight },
   { id: "papers", label: "Topic browser", icon: BookOpen },
   { id: "concepts", label: "Concept migration", icon: GitBranch },
+  { id: "citations", label: "Citation intelligence", icon: Network },
   { id: "openalex", label: "Live OpenAlex", icon: Search },
 ] as const;
 
@@ -343,6 +346,8 @@ export function AtlasWorkspace() {
                       ? "Search live publication metadata through the Worker proxy"
                       : view === "concepts"
                         ? "Trace abstract-derived concepts across fields and complete years"
+                        : view === "citations"
+                          ? "Compare publication volume with observed citation activity"
                         : data.synthetic ? "Explore the synthetic fixture across topic and field dimensions" : `Explore ${data.release_id} across topic and field dimensions`}
                 </div>
               </div>
@@ -388,6 +393,8 @@ export function AtlasWorkspace() {
                 <OpenAlexSearch />
               ) : view === "concepts" ? (
                 <ConceptWorkbench concepts={data.concepts} coverage={data.concept_coverage} source={data.source} corpus={data.corpus} synthetic={data.synthetic} />
+              ) : view === "citations" ? (
+                <CitationWorkbench atlas={data} />
               ) : view === "map" ? (
                 <>
                   <div className="map-watermark">

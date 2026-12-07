@@ -276,6 +276,11 @@ The local API loads the configured release JSON for each request and serves read
 | `GET`  | `/api/v1/papers/{id}`         | —                                       | Work details, authors, DOI, and referenced works.                      |
 | `GET`  | `/api/v1/papers/{id}/references` | `limit`, `cursor`                     | Page through the work's referenced IDs.                                |
 | `GET`  | `/api/v1/papers/{id}/citations` | `limit`, `cursor`                      | Citing works present in this same release only.                        |
+| `GET`  | `/api/v1/papers/{id}/neighborhood` | `limit`, `cursor`                    | Observed incoming and outgoing citation edges for one in-release work. |
+| `GET`  | `/api/v1/citations/coverage`    | —                                       | Reference-list, in-release edge, outside-release, and window eligibility coverage. |
+| `GET`  | `/api/v1/citations/edges`       | `limit`, `cursor`                       | Deduplicated direct reference edges wholly within the release.         |
+| `GET`  | `/api/v1/citations/flows`       | `limit`, `cursor`                       | Observed reference edges grouped by source and target field.            |
+| `GET`  | `/api/v1/citations/attention-gap` | `limit`, `cursor`                     | Topic-year publication and observed citation activity with adjacent-year growth and gap. |
 | `GET`  | `/api/v1/coverage`            | —                                       | Corpus coverage metrics and unassigned record counts.                  |
 | `GET`  | `/api/v1/quality`             | —                                       | Duplicate counts, conflict metrics, and year coverage percentages.     |
 

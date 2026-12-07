@@ -66,7 +66,11 @@ Concept relationship evidence has two distinct meanings. A citation flow is an o
 
 The acquisition preserves each work's `referenced_works` list and `cited_by_count`. The release contains those fields and the local API can return references or find citing works that are present in the same release. This is not a complete citation graph: references outside the bounded release cannot be returned by the local citation endpoint. `cited_by_count` is the upstream count at retrieval time and is not reconstructed as a time series.
 
-The project does not implement citation-window eligibility, historical citation counts, field/age-normalized citation impact, or a publication-growth versus citation-activity analysis. A lifetime citation count must not be treated as historical citation activity. Concept citation flows are direct reference-list edges inside the bounded release and do not represent a complete graph.
+Citation intelligence deduplicates direct reference-list links whose source and target both occur in the release. Citation windows of one, three, and five years count target-to-citer links where the citing work's publication year is after the target year and at most the window length later. A target is eligible only when `target year + window < current UTC year`, so the current incomplete year and unfinished windows are excluded. Window counts are release observations, not global citation totals.
+
+Field and age normalization divides each eligible work's window count by the mean for works in the same release, publication year, and field. The normalized value is `null` when the window is ineligible, field or year is unavailable, or the cohort mean is zero. Citation coverage reports known reference lists, raw reference IDs, deduplicated in-release edges, outside-release references, and eligible window cohorts. Field flows group observed edges by source and target work field.
+
+The attention-gap series pairs topic-year publication counts with incoming citations observed from reference lists in this release, assigning each citation to the citing work's publication year and the cited work's topic. It then calculates year-over-year growth only for adjacent years with nonzero prior values. Its growth gap is publication growth minus observed citation-activity growth and remains `null` where either rate cannot be calculated. No historical activity is inferred from current lifetime `cited_by_count` values. All these analyses describe the bounded acquired release, not global research activity.
 
 ## Coverage and statistical limitations
 

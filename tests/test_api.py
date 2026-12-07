@@ -4,7 +4,10 @@ from apps.api.query import dispatch
 
 class ApiQueryTests(unittest.TestCase):
     def setUp(self):
-        self.data = {"release_id": "test", "source": "OpenAlex", "corpus": "Bounded test release", "synthetic": True, "topics": [
+        self.data = {"release_id": "test", "source": "OpenAlex", "corpus": "Bounded test release", "synthetic": True, "citation_intelligence": {
+            "edges": [{"source_id": "p1", "target_id": "p2"}], "citation_flows": [{"source_field": "Physics", "target_field": "Biology", "observed_reference_edges": 1}],
+            "attention_gap": [{"topic": "Beta", "year": 2020, "publications": 2, "observed_incoming_citations": 1}],
+            "coverage": {"observed_within_release_edges": 1}}, "topics": [
             {"id": "a", "name": "Alpha", "field": "Physics", "papers": 4, "growth": 0.5, "history": [{"year": 2020, "release_share": .5}]},
             {"id": "b", "name": "Beta", "field": "Biology", "papers": 2, "growth": None, "history": []},
         ], "works": [
@@ -34,6 +37,20 @@ class ApiQueryTests(unittest.TestCase):
         self.assertEqual(status, 200); self.assertEqual(body["items"], ["p2"])
         body, status = dispatch("/api/v1/topics/a/history", {}, self.data)
         self.assertEqual(status, 200); self.assertEqual(body["items"][0]["year"], 2020)
+
+    def test_citation_coverage_flows_attention_and_neighborhood_routes(self):
+        coverage, status = dispatch("/api/v1/citations/coverage", {}, self.data)
+        self.assertEqual(status, 200)
+        self.assertEqual(coverage["coverage"]["observed_within_release_edges"], 1)
+        flows, status = dispatch("/api/v1/citations/flows", {}, self.data)
+        self.assertEqual(status, 200)
+        self.assertEqual(flows["items"][0]["target_field"], "Biology")
+        attention, status = dispatch("/api/v1/citations/attention-gap", {}, self.data)
+        self.assertEqual(status, 200)
+        self.assertEqual(attention["items"][0]["observed_incoming_citations"], 1)
+        neighborhood, status = dispatch("/api/v1/papers/p1/neighborhood", {}, self.data)
+        self.assertEqual(status, 200)
+        self.assertEqual(neighborhood["items"][0]["target_id"], "p2")
 
     def test_invalid_page_size_is_rejected(self):
         body, status = dispatch("/api/v1/topics", {"limit": ["1000"]}, self.data)
