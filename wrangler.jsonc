@@ -11,6 +11,9 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"],
   },
+  "r2_buckets": [
+    { "binding": "ATLAS_RELEASES", "bucket_name": "research-pulse-releases" },
+  ],
   "ratelimits": [
     {
       "name": "OPENALEX_RATE_LIMITER",

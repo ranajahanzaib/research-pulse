@@ -33,11 +33,17 @@ jobs:
       - name: Build frontend
         run: pnpm build
 
+      - name: Validate Worker deployment bundle
+        run: |
+          pnpm exec wrangler types --check worker-env.d.ts
+          pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
+          pnpm exec wrangler deploy --dry-run
+
       - name: Run scientific and API unit tests
         run: python3 -m unittest discover -s tests -v
 
       - name: Compile Python modules
-        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/analytics/publication_share.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 
       - name: Validate fixture release
         run: python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json

@@ -32,13 +32,41 @@ The included CLI defaults to 100 records, which fit in one OpenAlex API page. Th
 
 To serve the checked-in fixture through the local Python API, run `python3 apps/api/server.py`. To serve a generated release, set `ATLAS_RELEASE_PATH` to its path before starting the server. The API binds to `127.0.0.1` by default and reads/parses the configured release for each request.
 
-## Cloudflare demo deployment
+## Cloudflare deployment modes
 
-The Cloudflare path publishes the Next.js static export and a small Worker. It does not publish generated releases or provide the Python API. Connect the repository through Workers Builds and use the root directory, build command, deploy command, project name, and preview-branch settings in the [README deployment guide](../README.md#cloudflare-workers-deployment). `pnpm preview` builds the static export and runs it with Wrangler locally; `pnpm deploy` builds and deploys from a terminal authenticated to the target account.
+The Cloudflare path publishes the Next.js static export and Worker. Connect the repository through Workers Builds and use the root directory, build command, deploy command, project name, and preview-branch settings in the [README deployment guide](../README.md#cloudflare-workers-deployment). Create the `research-pulse-releases` R2 bucket configured in `wrangler.jsonc` before deploying. `pnpm preview` builds the static export and runs it with Wrangler locally; `pnpm deploy` builds and deploys from a terminal authenticated to the target account.
 
 For live search, add `OPENALEX_API_KEY` as a Worker secret in Cloudflare. The Worker sends the secret only to OpenAlex; it is not a build-time public environment variable. Local Worker development can use keyless access if the secret is absent. The atlas visuals still use the checked-in synthetic fixture in both modes.
 
-The Worker route is intentionally bounded and read-only. It proxies only `/api/openalex/works`, requires a 2–120 character query, returns at most 25 works, limits requests per IP, and caches successful responses. Static assets are served by the `ASSETS` binding. R2 publication, immutable release promotion, rollback, and database-backed search are separate capabilities and are not configured here.
+### Edge-only mode
+
+Edge-only mode serves static assets, the bundled synthetic atlas, and the bounded `/api/openalex/works` proxy. It does not require a populated R2 bucket, perform data acquisition, or run scientific analysis. Add `OPENALEX_API_KEY` as a Worker secret for live search where needed.
+
+For local Worker preview, keep `RELEASE_ADMIN_TOKEN` in the ignored `.dev.vars` file and set the matching `ATLAS_RELEASE_ADMIN_TOKEN` only in the publisher's shell. For a deployed Worker, configure it with `pnpm exec wrangler secret put RELEASE_ADMIN_TOKEN`.
+
+Use `--r2-mode local` when publishing artifacts into Wrangler's local R2 emulator for preview. The publisher defaults to `--r2-mode remote` for actual Cloudflare R2.
+
+### Full research mode
+
+Acquire, analyze, and validate the release outside Workers using the local research workflow above. The publication command validates the release and sidecar, uploads immutable content-addressed keys, reads the objects back, and checks the remote atlas digest:
+
+```sh
+pnpm release:publish -- --release datasets/releases/openalex-atlas.json
+```
+
+Promotion requires a Worker URL, the `RELEASE_ADMIN_TOKEN` Worker secret, and the operator's expected active release ID and SHA-256. Store the same token in the local environment as `ATLAS_RELEASE_ADMIN_TOKEN`; do not put it in source or Wrangler vars. For the first promotion use `--expected-current none`. For later promotions, read `GET /api/releases/current` and pass both `release_id` and `sha256`. The Worker returns `409` when the active pointer no longer matches those expected values, so reload before retrying.
+
+```sh
+# Initial promotion
+ATLAS_WORKER_URL=https://research-pulse.example.workers.dev \
+ATLAS_RELEASE_ADMIN_TOKEN="$RELEASE_ADMIN_TOKEN" \
+pnpm release:publish -- --action promote --release datasets/releases/openalex-atlas.json \
+  --expected-current none
+```
+
+For subsequent promotions, pass the current pointer's `release_id` and `sha256` as `--expected-current` and `--expected-current-sha256`. Roll back one promotion by passing those same two active values to `pnpm release:publish -- --action rollback`. The rollback restores the previous immutable artifact; it does not delete data. `GET /api/releases/current` reports the active pointer. `GET /api/releases/{release_id}/{sha256}/manifest.json` returns its manifest, and the matching `/atlas.json` route streams the large artifact from R2 with immutable cache headers. Public routes are read-only; only authenticated promotion and rollback routes can change the pointer.
+
+The Worker checks manifest identity and byte size and uses an R2 conditional write to prevent stale concurrent promotion. The expected release ID and SHA-256 must both match the currently active pointer. The local publisher checks the release SHA-256 before upload and verifies the uploaded artifact by downloading it from R2. No scientific computation runs at the edge.
 
 ## Performance characteristics
 
@@ -58,13 +86,16 @@ pnpm typecheck
 pnpm lint
 pnpm build
 python3 -m unittest discover -s tests -v
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+pnpm exec wrangler types --check worker-env.d.ts
+pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
+pnpm exec wrangler deploy --dry-run
 python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
 python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
 python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null
 ```
 
-The Python suite currently contains 20 unit tests. CI does not run browser end-to-end tests, visual regression tests, accessibility automation, live OpenAlex calls, generated-release performance benchmarks, or a Cloudflare deployment. The static build does not verify an account's Git integration, secrets, rate-limit namespace, or remote runtime behavior.
+The Python suite currently contains 20 unit tests. CI does not run browser end-to-end tests, visual regression tests, accessibility automation, live OpenAlex calls, generated-release performance benchmarks, or a live Cloudflare deployment. The static build and Wrangler dry run do not verify an account's Git integration, secrets, rate-limit namespace, or remote runtime behavior.
 
 ## Troubleshooting
 
@@ -78,4 +109,7 @@ The Python suite currently contains 20 unit tests. CI does not run browser end-t
 | Builder refuses an output path | It intentionally protects existing release artifacts. Choose a new filename. |
 | Local API reports `release_unavailable` | Check `ATLAS_RELEASE_PATH`; without it, the service expects `datasets/fixtures/atlas.json`. |
 | Cloudflare cannot find the exported site | Confirm the build completed before `wrangler deploy` and that `assets.directory` in `wrangler.jsonc` points to `apps/web/out`. |
+| Release routes return 404 | Confirm the R2 bucket exists and that the release was published and promoted. The current route returns 404 before the first promotion. |
+| Promotion returns 401 | Confirm `RELEASE_ADMIN_TOKEN` is set as a Worker secret and `ATLAS_RELEASE_ADMIN_TOKEN` is set locally to the matching value. |
+| Promotion returns 409 | The candidate artifacts may be missing or invalid, or another promotion changed the active pointer. Re-publish if needed, read `/api/releases/current`, and retry with the newly returned release ID. |
 | Git-connected deployment uses an unexpected Worker name | Make the Cloudflare project name and `name` in `wrangler.jsonc` match the repository deployment. |

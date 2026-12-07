@@ -6,9 +6,11 @@ The repository currently supports two separate workflows: a local bounded releas
 Local research workflow
 OpenAlex Works API → bounded source JSON + manifest → atlas JSON + manifest → local Python API
 
-Cloudflare demo workflow
+Cloudflare delivery workflow
 Static Next.js export → Worker assets binding
 Live search screen → /api/openalex/works → Worker → OpenAlex Works API
+Local/CI release job → validated immutable atlas + manifest → R2
+GET current pointer and artifact → Worker streams from R2
 ```
 
 ## Components
@@ -18,8 +20,9 @@ Live search screen → /api/openalex/works → Worker → OpenAlex Works API
 - `pipelines/validation/validate_release.py` checks release invariants in Python and verifies the adjacent manifest's size, digest, and release ID when present. It does not load or execute the JSON Schema files; CI separately checks those schema files parse as JSON.
 - `apps/api` is a local, read-only Python HTTP server. It loads a JSON release file and dispatches bounded in-memory queries. It has no database adapter.
 - `apps/web` is a statically exported Next.js application. The workspace imports `datasets/fixtures/atlas.json` for its maps/charts/table and offers a separate Live OpenAlex works search. It does not load a generated atlas release from the local API.
-- `worker/index.ts` serves the exported assets and proxies a length-bounded search request to the fixed OpenAlex Works endpoint. It caps the result count, selects response fields, applies a per-IP request limit and response cache, and returns errors without leaking upstream response bodies. It reads `OPENALEX_API_KEY` as an optional Worker secret and adds it only to the upstream request.
-- `wrangler.jsonc` routes `/api/*` through the Worker and connects the static output through `ASSETS`. It does not configure D1 or R2.
+- `worker/index.ts` serves the exported assets, proxies a length-bounded search request to OpenAlex, and streams immutable release artifacts from R2. Authenticated promotion checks the candidate manifest and object size, compares the expected active release, and writes the small pointer conditionally using the current R2 ETag. The Worker does not parse or compute on atlas data.
+- `pipelines/deployment/publish_release.py` validates an atlas release and manifest outside the Worker, uploads it under its release ID and SHA-256, verifies the remote bytes, and can request promotion or rollback.
+- `wrangler.jsonc` routes `/api/*` through the Worker, connects the static output through `ASSETS`, and binds the R2 release bucket. It does not configure D1.
 
 ## Implemented interface
 
@@ -29,6 +32,6 @@ The Worker search is an online metadata lookup, not a research release. It is bo
 
 ## Optional research services
 
-Axum and PostgreSQL are not present in the current repository or required by either workflow. The Python API is intended as a local read-only reference service. Persistent indexed search, hosted release metadata, immutable artifact publication to object storage, promotion/rollback, and scheduled research processing are not implemented. Scientific data acquisition and release generation remain local CLI jobs; the Cloudflare Worker should handle only the small interactive search proxy and static assets.
+Axum and PostgreSQL are not present in the current repository or required by either workflow. The Python API is intended as a local read-only reference service. The edge-only mode serves the static synthetic atlas and live search. Full research mode runs data acquisition, analytics, and checksum validation locally or in CI, then publishes immutable artifacts to R2. The Worker handles static assets, search, release metadata, and streamed artifact delivery; it does not run scientific processing.
 
 For formulas and interpretation limits, see [research measures](methodology.md). For artifact contents, operating steps, and troubleshooting, see [operations](operations.md).

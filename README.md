@@ -143,7 +143,7 @@ pnpm --filter @research-frontier-atlas/web start
 
 ### Cloudflare Workers deployment
 
-The web app is exported as static files to `apps/web/out`; the Worker serves those assets and handles `/api/openalex/works`. No D1 database, Axum service, or Postgres instance is needed for this demo.
+The web app is exported as static files to `apps/web/out`; the Worker serves those assets, handles `/api/openalex/works`, and streams validated atlas artifacts from R2. No D1 database, Axum service, or Postgres instance is needed for this deployment.
 
 Connect this repository from **Cloudflare Dashboard → Workers & Pages → Create → Connect to Git**. Set the project name to match `name` in `wrangler.jsonc` (`research-pulse` for a repository with that name), then configure:
 
@@ -156,9 +156,38 @@ Connect this repository from **Cloudflare Dashboard → Workers & Pages → Crea
 
 Workers Builds uses the repository's `pnpm-lock.yaml` and `packageManager` field to install dependencies, exports the Next.js site, then runs Wrangler to publish the Worker and `apps/web/out` assets. If the setup flow asks you for an install command, use `pnpm install --frozen-lockfile`. Pull-request preview builds can be enabled in the Cloudflare Git connection settings. For local use, `pnpm preview` builds and starts Wrangler's local Worker; `pnpm deploy` builds and deploys from an authenticated terminal.
 
+Create the configured R2 bucket before deploying (`pnpm exec wrangler r2 bucket create research-pulse-releases`). Set a high-entropy `RELEASE_ADMIN_TOKEN` Worker secret with `pnpm exec wrangler secret put RELEASE_ADMIN_TOKEN`. The secret authorizes only active-release promotion and rollback. R2 object delivery is read-only to public requests.
+
+For local Worker preview, put `RELEASE_ADMIN_TOKEN=<local-token>` in the ignored `.dev.vars` file. Set `ATLAS_RELEASE_ADMIN_TOKEN=<local-token>` in the shell running the publication command. Keep both files and environment values out of commits and build-time public variables.
+
 Before using live search, add a Worker secret named `OPENALEX_API_KEY` under the Worker's **Settings → Variables and Secrets** in Cloudflare. The Worker reads it only on the server and sends it to OpenAlex as the `api_key` query parameter; it is not included in browser code or returned responses. The secret is optional for local development, where the route can still use OpenAlex keyless access.
 
 The Wrangler configuration includes a per-IP search limit and request caching. Its numeric rate-limit namespace ID is not a secret; change it only if that ID is already used in the target account. The rate limit is approximate and local to each Cloudflare location. Static asset requests are free and unlimited; Worker-invoking requests (the `/api/*` calls) share the Workers Free allowance of 100,000 requests per day. This is intended for a low-traffic preview, not an uncapped public API. The demo asks OpenAlex for at most 25 results on the first page. OpenAlex may still return a rate-limit or service error; the UI then leaves the bundled synthetic atlas available.
+
+#### Research release delivery
+
+The **edge-only mode** serves the static interface, synthetic fixture, and bounded live search. It does not acquire data or run scientific analysis. The R2 bucket can remain empty.
+
+To populate Wrangler's local R2 emulator for preview, pass `--r2-mode local` to `release:publish`. Remote publication defaults to `--r2-mode remote`.
+
+The **full research mode** keeps acquisition, analytics, and validation in local tooling or CI. After generating and validating an atlas release, publish its immutable content-addressed objects:
+
+```sh
+pnpm release:publish -- --release datasets/releases/openalex-atlas.json
+```
+
+Then promote it as the initial active release (`none`) or compare-and-swap from the currently active release ID:
+
+```sh
+ATLAS_WORKER_URL=https://research-pulse.example.workers.dev \
+ATLAS_RELEASE_ADMIN_TOKEN="$RELEASE_ADMIN_TOKEN" \
+pnpm release:publish -- --action promote --release datasets/releases/openalex-atlas.json \
+  --expected-current none
+```
+
+For later releases, replace `none` with both the `release_id` and `sha256` returned by `GET /api/releases/current`, using `--expected-current` and `--expected-current-sha256`. To roll back the latest promotion, pass those same active values to `pnpm release:publish -- --action rollback`. The current pointer records the previous release; rollback revalidates its stored manifest and leaves every immutable artifact in place. If two operators promote concurrently, the one with stale expected values receives `409` and must reload the pointer.
+
+The Worker exposes `GET /api/releases/current`, `GET /api/releases/{release_id}/{sha256}/manifest.json`, and `GET /api/releases/{release_id}/{sha256}/atlas.json`. Immutable artifact URLs are cacheable; the current pointer is not. Promotion and rollback are authenticated `POST` routes. Publishing reads the release locally, validates its manifest, uploads through Wrangler, downloads it again, and verifies its SHA-256 before it can be promoted. The Worker checks manifest identity and size and atomically updates only the small current pointer; it never parses or computes on the scientific release body. The current web atlas continues to render its bundled fixture; published release selection in the UI is tracked separately.
 
 ### 2. Local REST API
 
@@ -264,7 +293,10 @@ pnpm lint
 pnpm build
 
 # Compile the Python modules
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+pnpm exec wrangler types --check worker-env.d.ts
+pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
+pnpm exec wrangler deploy --dry-run
 
 # Check release invariants and the bundled fixture manifest, if present
 python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
