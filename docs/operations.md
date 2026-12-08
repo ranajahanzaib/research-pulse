@@ -46,6 +46,23 @@ python3 -m pipelines.analytics.query_embeddings \
 
 The encoder uses pinned base and proximity-adapter revisions, a maximum of 10,000 works, a maximum batch size of 64, and a maximum sequence length of 512. A checkpoint is bound to the source-file SHA-256, release ID, model revisions, device, software versions, and title/abstract hashes. Rerunning with matching inputs resumes completed records; incompatible checkpoints fail. The output includes `embeddings.jsonl`, `papers.hnsw`, `topics.hnsw`, label maps, and `manifest.json`. Quality checks verify finite, unit-length vectors and self-retrieval from both indexes. Model inference is optional and is not part of the standard build or CI.
 
+Discover communities from the matching atlas and embedding artifacts. For later releases, pass the previous run's communities artifact to calculate lineage:
+
+```sh
+python3 -m pipelines.analytics.discover_communities \
+  --atlas datasets/releases/openalex-atlas.json \
+  --index-dir datasets/releases/openalex-specter2 \
+  --output datasets/releases/openalex-communities.json
+
+python3 -m pipelines.analytics.discover_communities \
+  --atlas datasets/releases/openalex-atlas-next.json \
+  --index-dir datasets/releases/openalex-specter2-next \
+  --previous-communities datasets/releases/openalex-communities.json \
+  --output datasets/releases/openalex-communities-next.json
+```
+
+The command verifies matching release IDs and the vector artifact digest, then writes a separate `communities.json`-style artifact. Defaults use 12 approximate neighbors, a 0.68 cosine threshold, 0.72 citation-edge weight, and a 100-work cluster-size cap. CLI flags can change these parameters; the selected values and lineage threshold are recorded in the artifact. Taxonomy topic labels are included as member metadata but are not changed.
+
 ### Additional source adapters
 
 Install the Python dependency used to read Zstandard shards:
@@ -136,7 +153,7 @@ pnpm typecheck
 pnpm lint
 pnpm build
 python3 -m unittest discover -s tests -v
-python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/discover_communities.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 pnpm exec wrangler types --check worker-env.d.ts
 pnpm --filter @research-frontier-atlas/web exec tsc --ignoreConfig --noEmit --target ES2022 --lib DOM,ES2022 --moduleResolution bundler --module esnext --skipLibCheck --strict ../../worker/index.ts ../../worker-env.d.ts
 pnpm exec wrangler deploy --dry-run

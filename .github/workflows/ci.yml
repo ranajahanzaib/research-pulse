@@ -67,7 +67,7 @@ jobs:
           retention-days: 7
 
       - name: Compile Python modules
-        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/discover_communities.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
 
       - name: Validate fixture release
         run: python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
@@ -75,5 +75,6 @@ jobs:
       - name: Validate JSON schemas
         run: |
           python3 -m json.tool datasets/schemas/atlas-release.schema.json >/dev/null
+          python3 -m json.tool datasets/schemas/community-discovery.schema.json >/dev/null
           python3 -m json.tool datasets/schemas/openalex-source-release.schema.json >/dev/null
           python3 -m json.tool datasets/schemas/research-source-release.schema.json >/dev/null

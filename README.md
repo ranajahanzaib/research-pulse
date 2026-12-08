@@ -111,6 +111,7 @@ Local Read-Only JSON API      Web Application
 |                        | `pipelines/ingestion/semantic_scholar.py`, `pipelines/ingestion/pes2o_v3.py` | Resumable Semantic Scholar search and pinned peS2o V3 shard ingestion with source-specific terms and checksums. |
 | **Release Analytics**  | `pipelines/analytics/build_atlas_release.py` | Conservative identity resolution, complete-year topic shares, normalized trends, holdout diagnostics, and quality/coverage scoring. |
 | **Paper Retrieval**   | `pipelines/analytics/embed_papers.py`, `pipelines/analytics/query_embeddings.py` | Optional pinned SPECTER2 title/abstract vectors, resumable HNSW paper and topic indexes, and similar-paper/topic queries. |
+| **Community Lineage** | `pipelines/analytics/discover_communities.py` | Deterministic embedding/citation communities, representative-paper labels, annual membership summaries, and cross-release Jaccard lineage. |
 | **Release Validation** | `pipelines/validation/validate_release.py`   | Python release-invariant checks and optional sidecar size, digest, and ID verification.        |
 | **Reference API**      | `apps/api/server.py`                         | Standalone read-only HTTP service with cursor pagination and search.                         |
 | **Interactive Web UI** | `apps/web/`                                  | Static-exported Next.js workspace with fixture-based atlas views and a live OpenAlex search. |

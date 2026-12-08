@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://research-frontier-atlas.local/schemas/community-discovery-1.0.0.json",
+  "title": "Research Frontier Atlas community discovery artifact",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "release_id",
+    "synthetic",
+    "taxonomy_topics",
+    "embedding_model",
+    "method",
+    "coverage",
+    "stability",
+    "lineage_events",
+    "communities"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "release_id": {"type": "string", "minLength": 1},
+    "synthetic": {"type": "boolean"},
+    "taxonomy_topics": {"type": "string"},
+    "embedding_model": {"type": "object"},
+    "method": {"type": "object"},
+    "coverage": {"type": "object"},
+    "stability": {"type": "object"},
+    "lineage_events": {"type": "array", "items": {"type": "object"}},
+    "communities": {"type": "array", "items": {"type": "object"}}
+  }
+}
