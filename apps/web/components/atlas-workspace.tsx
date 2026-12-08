@@ -7,10 +7,12 @@ import { TopicTable } from "@/components/topic-table";
 import { CollectionManager, type CollectionSnapshot } from "@/components/collection-manager";
 import { ConceptWorkbench } from "@/components/concept-workbench";
 import { CitationWorkbench } from "@/components/citation-workbench";
+import { InterdisciplinarityWorkbench, ReleaseComparisonWorkbench } from "@/components/research-workbenches";
 import { Button } from "@/components/ui/button";
 import { atlasSchema, type Atlas } from "@/lib/atlas";
+import { loadVerifiedRelease, releasePointerSchema, type LoadedRelease, type ReleasePointer } from "@/lib/releases";
 import { canExportDataset, exportDatasetJson, exportMetricsCsv, exportViewSvg } from "@/lib/exports";
-import { useAtlasStore } from "@/lib/atlas-store";
+import { isWorkspaceView, useAtlasStore, type WorkspaceView } from "@/lib/atlas-store";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -26,6 +28,8 @@ import {
   GitBranch,
   Network,
   Layers3,
+  GitCompareArrows,
+  Share2,
   Search,
   Sparkles,
   Sun,
@@ -45,14 +49,16 @@ const nav = [
   { id: "field-mix", label: "Field mix", icon: Layers3 },
   { id: "growth", label: "Growth signals", icon: ArrowUpRight },
   { id: "papers", label: "Topic browser", icon: BookOpen },
-  { id: "concepts", label: "Concept migration", icon: GitBranch },
+  { id: "concepts", label: "Concept adoption", icon: GitBranch },
   { id: "citations", label: "Citation intelligence", icon: Network },
+  { id: "interdisciplinarity", label: "Interdisciplinarity", icon: Share2 },
+  { id: "comparison", label: "Release comparison", icon: GitCompareArrows },
   { id: "openalex", label: "Live OpenAlex", icon: Search },
 ] as const;
 
 export function AtlasWorkspace() {
   const [releaseMode, setReleaseMode] = useState<"fixture" | "published">("fixture");
-  const publishedQuery = useQuery<{ release_id: string; sha256: string } | null>({
+  const publishedQuery = useQuery<ReleasePointer | null>({
     queryKey: ["published-release-current"],
     staleTime: 60_000,
     retry: false,
@@ -61,10 +67,7 @@ export function AtlasWorkspace() {
         const response = await fetch("/api/releases/current", { cache: "no-store" });
         if (!response.ok) return null;
         const value: unknown = await response.json();
-        if (!value || typeof value !== "object") return null;
-        const pointer = value as Record<string, unknown>;
-        return typeof pointer.release_id === "string" && typeof pointer.sha256 === "string"
-          ? { release_id: pointer.release_id, sha256: pointer.sha256 } : null;
+        return releasePointerSchema.parse(value);
       } catch {
         return null;
       }
@@ -72,17 +75,18 @@ export function AtlasWorkspace() {
   });
   const published = publishedQuery.data ?? null;
   const activeReleaseMode = releaseMode === "published" && published ? "published" : "fixture";
-  const { data, isLoading, error } = useQuery<Atlas>({
+  const releaseQuery = useQuery<{ atlas: Atlas; manifest: LoadedRelease["manifest"] | null }>({
     queryKey: ["atlas", activeReleaseMode, published?.release_id, published?.sha256],
     enabled: activeReleaseMode === "fixture" || !!published,
     queryFn: async () => {
-      if (activeReleaseMode === "fixture") return atlasSchema.parse(rawFixture);
+      if (activeReleaseMode === "fixture") return { atlas: atlasSchema.parse(rawFixture), manifest: null };
       if (!published) throw new Error("No published release is currently available.");
-      const response = await fetch(`/api/releases/${encodeURIComponent(published.release_id)}/${published.sha256}/atlas.json`);
-      if (!response.ok) throw new Error("The published release could not be loaded.");
-      return atlasSchema.parse(await response.json());
+      return loadVerifiedRelease(published);
     },
   });
+  const data = releaseQuery.data?.atlas;
+  const isLoading = releaseQuery.isLoading;
+  const error = releaseQuery.error;
   const selectedId = useAtlasStore((state) => state.selectedTopicId);
   const activeFields = useAtlasStore((state) => state.activeFields);
   const view = useAtlasStore((state) => state.view);
@@ -92,9 +96,30 @@ export function AtlasWorkspace() {
   const setView = useAtlasStore((state) => state.setView);
   const setQuery = useAtlasStore((state) => state.setQuery);
   const setActiveFields = useAtlasStore((state) => state.setActiveFields);
+  const previousQuery = useQuery<LoadedRelease>({
+    queryKey: ["published-release-previous", published?.previous?.release_id, published?.previous?.sha256],
+    enabled: activeReleaseMode === "published" && view === "comparison" && !!published?.previous,
+    retry: false,
+    queryFn: async () => {
+      if (!published?.previous) throw new Error("No previous release is recorded.");
+      return loadVerifiedRelease(published.previous);
+    },
+  });
   const [aggregates, setAggregates] = useState<Aggregates | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [exportMessage, setExportMessage] = useState("");
+
+  function navigateView(nextView: WorkspaceView, addHistory = true) {
+    setView(nextView);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (nextView === "map") url.searchParams.delete("view");
+    else url.searchParams.set("view", nextView);
+    if (url.href !== window.location.href) {
+      if (addHistory) window.history.pushState({}, "", url);
+      else window.history.replaceState({}, "", url);
+    }
+  }
 
   useEffect(() => {
     const stored = window.localStorage.getItem("research-pulse-theme");
@@ -106,6 +131,17 @@ export function AtlasWorkspace() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const syncView = () => {
+      const requested = new URL(window.location.href).searchParams.get("view");
+      setView(isWorkspaceView(requested) ? requested : "map");
+    };
+    const initial = new URL(window.location.href).searchParams.get("view");
+    if (isWorkspaceView(initial)) setView(initial);
+    window.addEventListener("popstate", syncView);
+    return () => window.removeEventListener("popstate", syncView);
+  }, [setView]);
 
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
@@ -170,7 +206,7 @@ export function AtlasWorkspace() {
   if (error || !data)
     return (
       <main className="loading-screen">
-        The atlas fixture did not match its data schema.
+        {error instanceof Error ? error.message : "The selected release could not be loaded or verified."}
       </main>
     );
 
@@ -193,7 +229,7 @@ export function AtlasWorkspace() {
                 className={view === item.id ? "nav-item active" : "nav-item"}
                 key={item.id}
                 aria-pressed={view === item.id}
-                onClick={() => setView(item.id)}
+                onClick={() => navigateView(item.id)}
               >
                 <Icon size={17} strokeWidth={1.8} />
                 {item.label}
@@ -322,6 +358,13 @@ export function AtlasWorkspace() {
             <X size={15} />
           </button>
         </div>
+        <section className="release-metrics-strip" aria-label="Selected release scope and coverage">
+          <div><span>Corpus</span><b>{data.corpus}</b></div>
+          <div><span>Works</span><b>{(data.coverage.works ?? data.works.length).toLocaleString()}</b></div>
+          <div><span>Topics in atlas</span><b>{data.coverage.topics_in_atlas.toLocaleString()} / {data.coverage.topics_total.toLocaleString()}</b></div>
+          <div><span>Primary-topic coverage</span><b>{typeof data.quality.primary_topic_coverage === "number" ? `${(data.quality.primary_topic_coverage * 100).toFixed(1)}%` : "Unavailable"}</b></div>
+          <div><span>Year range</span><b>{data.year_range?.join("–") ?? "Unavailable"}</b></div>
+        </section>
 
         <section className="workspace-grid">
           <motion.div
@@ -345,9 +388,13 @@ export function AtlasWorkspace() {
                     : view === "openalex"
                       ? "Search live publication metadata through the Worker proxy"
                       : view === "concepts"
-                        ? "Trace abstract-derived concepts across fields and complete years"
+                        ? "Compare abstract-derived concept adoption across fields and years"
                         : view === "citations"
                           ? "Compare publication volume with observed citation activity"
+                          : view === "interdisciplinarity"
+                            ? "Inspect observed citation links between research fields"
+                            : view === "comparison"
+                              ? "Compare the current release with its recorded predecessor"
                         : data.synthetic ? "Explore the synthetic fixture across topic and field dimensions" : `Explore ${data.release_id} across topic and field dimensions`}
                 </div>
               </div>
@@ -360,13 +407,13 @@ export function AtlasWorkspace() {
                     setReleaseMode(snapshot.releaseMode);
                     setActiveFields(snapshot.activeFields);
                     setQuery(snapshot.query);
-                    setView(snapshot.view);
+                    navigateView(snapshot.view);
                     select(snapshot.selectedTopicId && snapshot.topicIds.includes(snapshot.selectedTopicId)
                       ? snapshot.selectedTopicId : snapshot.topicIds[0] ?? null);
                     return true;
                   }}
                 />
-                {view !== "openalex" && view !== "concepts" && (
+                {!["openalex", "concepts", "citations", "interdisciplinarity", "comparison"].includes(view) && (
                   <details className="action-menu export-menu">
                     <summary>Export</summary>
                     <div className="action-popover export-popover">
@@ -379,7 +426,7 @@ export function AtlasWorkspace() {
                     </div>
                   </details>
                 )}
-                {view !== "openalex" && view !== "concepts" && (
+                {!["openalex", "concepts", "citations", "interdisciplinarity", "comparison"].includes(view) && (
                   <label className="search-box">
                     <Search size={15} />
                     <input aria-label="Search topics" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search topics" />
@@ -395,6 +442,16 @@ export function AtlasWorkspace() {
                 <ConceptWorkbench concepts={data.concepts} coverage={data.concept_coverage} source={data.source} corpus={data.corpus} synthetic={data.synthetic} />
               ) : view === "citations" ? (
                 <CitationWorkbench atlas={data} />
+              ) : view === "interdisciplinarity" ? (
+                <InterdisciplinarityWorkbench atlas={data} />
+              ) : view === "comparison" ? (
+                <ReleaseComparisonWorkbench
+                  key={`${data.release_id}:${releaseQuery.data?.manifest?.sha256 ?? "fixture"}:${previousQuery.data?.atlas.release_id ?? "pending"}:${previousQuery.data?.manifest.sha256 ?? ""}`}
+                  current={{ atlas: data, manifest: releaseQuery.data?.manifest ?? null }}
+                  previous={previousQuery.data ?? null}
+                  loading={previousQuery.isLoading}
+                  error={previousQuery.error instanceof Error ? previousQuery.error.message : null}
+                />
               ) : view === "map" ? (
                 <>
                   <div className="map-watermark">

@@ -1,9 +1,15 @@
 import { create } from "zustand";
 
+export const workspaceViews = ["map", "trends", "field-mix", "growth", "papers", "openalex", "concepts", "citations", "interdisciplinarity", "comparison"] as const;
+export type WorkspaceView = (typeof workspaceViews)[number];
+export function isWorkspaceView(value: string | null): value is WorkspaceView {
+  return workspaceViews.some((view) => view === value);
+}
+
 type AtlasState = {
   selectedTopicId: string | null;
   activeFields: string[];
-  view: "map" | "trends" | "field-mix" | "growth" | "papers" | "openalex" | "concepts" | "citations";
+  view: WorkspaceView;
   query: string;
   selectTopic: (id: string | null) => void;
   toggleField: (field: string) => void;

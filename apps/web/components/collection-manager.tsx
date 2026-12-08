@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { BookmarkPlus, FolderOpen, Trash2 } from "lucide-react";
+import type { WorkspaceView } from "@/lib/atlas-store";
 
 const STORAGE_KEY = "research-pulse-collections-v1";
 const MAX_COLLECTIONS = 20;
@@ -14,7 +15,7 @@ export type CollectionSnapshot = {
   releaseId: string;
   releaseMode: "fixture" | "published";
   releaseSha256: string | null;
-  view: "map" | "trends" | "field-mix" | "growth" | "papers" | "openalex" | "concepts" | "citations";
+  view: WorkspaceView;
   topicIds: string[];
   selectedTopicId: string | null;
   activeFields: string[];
@@ -28,7 +29,7 @@ function isSnapshot(value: unknown): value is CollectionSnapshot {
   return typeof item.id === "string" && typeof item.savedAt === "string"
     && typeof item.releaseId === "string" && (item.releaseMode === "fixture" || item.releaseMode === "published")
     && (item.releaseSha256 === null || typeof item.releaseSha256 === "string")
-    && ["map", "trends", "field-mix", "growth", "papers", "openalex", "concepts", "citations"].includes(String(item.view))
+    && ["map", "trends", "field-mix", "growth", "papers", "openalex", "concepts", "citations", "interdisciplinarity", "comparison"].includes(String(item.view))
     && Array.isArray(item.topicIds) && item.topicIds.every((id) => typeof id === "string")
     && (item.selectedTopicId === null || typeof item.selectedTopicId === "string")
     && Array.isArray(item.activeFields) && item.activeFields.every((field) => typeof field === "string")

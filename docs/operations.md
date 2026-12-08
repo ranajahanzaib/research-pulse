@@ -135,6 +135,10 @@ For subsequent promotions, pass the current pointer's `release_id` and `sha256` 
 
 The Worker checks manifest identity and byte size and uses an R2 conditional write to prevent stale concurrent promotion. The expected release ID and SHA-256 must both match the currently active pointer. The local publisher checks the release SHA-256 before upload and verifies the uploaded artifact by downloading it from R2. No scientific computation runs at the edge.
 
+Before using a published release, the browser verifies the manifest identity, record count, byte length, and SHA-256 digest. The comparison view loads and verifies the pointer's previous release on demand. It matches topics by exact label, then lets analysts save reviewed old-to-new label matches in browser storage for that release pair. A reviewed match is a comparison aid, not proof of semantic equivalence. The synthetic fixture is not compared with published research data.
+
+Workspace views cover topic trends and growth, abstract concept adoption, citation intelligence, observed cross-field citation flows, and release comparisons. Views are linkable with the `view` query parameter, for example `/?view=comparison` or `/?view=interdisciplinarity`; browser back/forward follows view changes. Each release summary identifies its corpus, work and topic counts, topic assignment coverage, and year range. Cross-release deltas are release-relative and should be interpreted only when corpus scope and coverage align.
+
 ## Performance characteristics
 
 - Ingestion requests at most 100 records per page and stops at the caller's limit (maximum 10,000). Runtime is primarily network latency and retry time; there is no throughput benchmark in this repository.
