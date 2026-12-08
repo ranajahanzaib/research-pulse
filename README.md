@@ -194,9 +194,9 @@ The Worker exposes `GET /api/releases/current`, `GET /api/releases/{release_id}/
 
 Research collections are stored only in the current browser (up to 20 collections, 50 saved views each, and 2 MiB total). Dataset JSON/CSV and visualization SVG exports are limited to 10 MiB and 50,000 records. Exports include source attribution, release ID, units, normalization notes, and scope notices. Redistribution is enabled only for the synthetic fixture and documented OpenAlex CC0 metadata; releases without recognized redistribution terms cannot be exported.
 
-### 2. Local REST API
+### 2. REST API
 
-Start the standalone read-only JSON API using Python 3 (no external dependencies required):
+The API can serve a local release JSON file, or immutable releases stored in PostgreSQL. The JSON mode needs only Python 3:
 
 ```sh
 # Serve the included fixture on http://127.0.0.1:8000
@@ -209,6 +209,17 @@ To serve a custom generated release:
 ATLAS_RELEASE_PATH=datasets/releases/openalex-atlas.json python3 apps/api/server.py
 ```
 
+For PostgreSQL-backed serving, install the API adapter, set `ATLAS_DATABASE_URL`, and import validated releases. Each release ID is immutable; importing different content under an existing ID is rejected.
+
+```sh
+python3 -m pip install -r requirements-api.txt
+export ATLAS_DATABASE_URL='postgresql://atlas:password@localhost:5432/atlas'
+python3 apps/api/import_release.py datasets/releases/openalex-atlas.json
+python3 apps/api/server.py
+```
+
+The importer creates the table on first use. PostgreSQL requests have a three-second statement timeout. Set `ATLAS_API_PORT` to change the listen port.
+
 Test the API:
 
 ```sh
@@ -220,7 +231,18 @@ curl -s "http://127.0.0.1:8000/api/v1/frontiers?limit=5"
 
 # Search topics by keyword
 curl -s "http://127.0.0.1:8000/api/v1/topics?q=quantum"
+
+# Select a stored immutable release
+curl -s "http://127.0.0.1:8000/api/v1/releases/openalex-2026-12/topics?limit=20"
+
+# Compare releases or export a bounded collection (maximum 5,000 records)
+curl -s -X POST http://127.0.0.1:8000/api/v1/compare -H 'Content-Type: application/json' \
+  -d '{"base_release_id":"release-a","target_release_id":"release-b"}'
+curl -s -X POST http://127.0.0.1:8000/api/v1/export -H 'Content-Type: application/json' \
+  -d '{"base_release_id":"release-a","collection":"topics"}'
 ```
+
+The OpenAPI document is [apps/api/openapi.json](apps/api/openapi.json). Generated web contracts are checked with `python3 apps/api/generate_typescript.py --check` and can be refreshed by running the script without `--check`.
 
 ### 3. Build a Custom Release from OpenAlex
 
@@ -274,7 +296,7 @@ The peS2o command reads a local shard and retains only paper identifiers and dat
 
 ## REST API Reference
 
-The local API loads the configured release JSON for each request and serves read-only responses. List endpoints use a base64-encoded numeric offset cursor (not a database cursor); `limit` is 1–100. Search is a case-insensitive substring match over topic names and work titles.
+The local API loads the configured release JSON for each request, or reads immutable release documents from PostgreSQL when `ATLAS_DATABASE_URL` is set. Release-scoped routes use `/api/v1/releases/{release_id}/...`; legacy paths select the latest stored release or the configured JSON release. List endpoints use a base64-encoded numeric offset cursor; `limit` is 1–100. Search is a case-insensitive substring match over topic names and work titles. Graph neighborhoods cap depth at 3 and 500 edges; exports cap records at 5,000.
 
 | Method | Endpoint                      | Query Parameters                        | Description                                                            |
 | ------ | ----------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |
@@ -296,6 +318,9 @@ The local API loads the configured release JSON for each request and serves read
 | `GET`  | `/api/v1/citations/edges`       | `limit`, `cursor`                       | Deduplicated direct reference edges wholly within the release.         |
 | `GET`  | `/api/v1/citations/flows`       | `limit`, `cursor`                       | Observed reference edges grouped by source and target field.            |
 | `GET`  | `/api/v1/citations/attention-gap` | `limit`, `cursor`                     | Topic-year publication and observed citation activity with adjacent-year growth and gap. |
+| `GET`  | `/api/v1/graphs/neighborhood` | `id`, `depth` (1–3), `limit` (1–500) | Bounded citation graph neighborhood for a paper. |
+| `POST` | `/api/v1/compare` | JSON `base_release_id`, `target_release_id` | Per-topic publication count changes between two stored releases. |
+| `POST` | `/api/v1/export` | JSON `base_release_id`, `collection` (`topics`, `works`, `concepts`) | Bounded JSON export of a stored release collection. |
 | `GET`  | `/api/v1/coverage`            | —                                       | Corpus coverage metrics and unassigned record counts.                  |
 | `GET`  | `/api/v1/quality`             | —                                       | Duplicate counts, conflict metrics, and year coverage percentages.     |
 

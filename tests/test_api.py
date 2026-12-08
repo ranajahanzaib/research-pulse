@@ -57,6 +57,20 @@ class ApiQueryTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["error"]["code"], "invalid_pagination")
 
+    def test_bounded_graph_neighborhood_and_parameter_validation(self):
+        body, status = dispatch("/api/v1/graphs/neighborhood", {"id": ["p1"], "depth": ["1"], "limit": ["10"]}, self.data)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["nodes"], ["p1", "p2"])
+        self.assertEqual(len(body["edges"]), 1)
+        body, status = dispatch("/api/v1/graphs/neighborhood", {"id": ["p1"], "depth": ["4"]}, self.data)
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"]["code"], "invalid_parameter")
+
+    def test_oversized_query_parameter_is_rejected(self):
+        body, status = dispatch("/api/v1/search", {"q": ["x" * 501]}, self.data)
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"]["code"], "invalid_parameter")
+
     def test_health_and_manifest_endpoints(self):
         health, status = dispatch("/api/v1/health", {}, self.data)
         self.assertEqual(status, 200)

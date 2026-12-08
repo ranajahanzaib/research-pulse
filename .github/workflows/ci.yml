@@ -9,6 +9,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas
+          POSTGRES_DB: atlas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ATLAS_DATABASE_URL: postgresql://atlas:atlas@localhost:5432/atlas_test
 
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +35,9 @@ jobs:
 
       - name: Install ingestion dependencies
         run: python -m pip install -r requirements-ingestion.txt
+
+      - name: Install API dependencies
+        run: python -m pip install -r requirements-api.txt
 
       - name: Install optional index test dependencies
         run: python -m pip install -r requirements-embedding-index.txt
@@ -52,6 +71,9 @@ jobs:
       - name: Run scientific and API unit tests
         run: python3 -m unittest discover -s tests -v
 
+      - name: Check generated API contracts
+        run: python3 apps/api/generate_typescript.py --check
+
       - name: Run browser interaction and visual checks
         run: |
           pnpm --filter @research-frontier-atlas/web exec playwright install --with-deps chromium
@@ -67,7 +89,7 @@ jobs:
           retention-days: 7
 
       - name: Compile Python modules
-        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/discover_communities.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py
+        run: python3 -m py_compile pipelines/ingestion/openalex.py pipelines/ingestion/resolve_publications.py pipelines/ingestion/release_io.py pipelines/ingestion/semantic_scholar.py pipelines/ingestion/pes2o_v3.py pipelines/analytics/publication_share.py pipelines/analytics/trend_metrics.py pipelines/analytics/concept_adoption.py pipelines/analytics/citation_intelligence.py pipelines/analytics/embed_papers.py pipelines/analytics/query_embeddings.py pipelines/analytics/discover_communities.py pipelines/analytics/build_atlas_release.py pipelines/deployment/publish_release.py pipelines/validation/validate_release.py apps/api/query.py apps/api/server.py apps/api/repository.py apps/api/import_release.py apps/api/generate_typescript.py
 
       - name: Validate fixture release
         run: python3 pipelines/validation/validate_release.py datasets/fixtures/atlas.json
