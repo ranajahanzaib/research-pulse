@@ -37,11 +37,11 @@ export function ConceptWorkbench({
   const y = (share: number) => 250 - (share / maximumShare) * 190;
 
   return (
-    <section className="concept-workbench" aria-label="Concept migration workbench">
+    <section className="concept-workbench" aria-label="Concept adoption workbench">
       <header className="concept-header">
         <div>
           <span className="eyebrow">ABSTRACT EVIDENCE · {source}</span>
-          <h2>Concept migration</h2>
+          <h2>Concept adoption</h2>
           <p>{corpus}</p>
         </div>
         <span className={synthetic ? "concept-scope synthetic" : "concept-scope"}>

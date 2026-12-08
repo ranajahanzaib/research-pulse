@@ -60,7 +60,7 @@ export const atlasSchema = z.object({
   source: z.string(),
   position_method: z.string(),
   year_range: z.tuple([z.number(), z.number()]).nullable(),
-  coverage: z.object({ topics_total: z.number(), topics_in_atlas: z.number() }).passthrough(),
+  coverage: z.object({ works: z.number().optional(), topics_total: z.number(), topics_in_atlas: z.number() }).passthrough(),
   quality: z.record(z.string(), z.unknown()),
   topics: z.array(topicSchema),
   concepts: z.array(conceptSchema).default([]),
