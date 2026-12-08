@@ -42,6 +42,38 @@ def dispatch(path, query, data):
     citation_intelligence = data.get("citation_intelligence") or {}
     citation_meta = {"release_id": release_id, "synthetic": data.get("synthetic", False),
                      "scope": "observed within-release reference-list edges"}
+    for name, values in query.items():
+        if len(values) != 1 or len(values[0]) > 500:
+            return {"error": {"code": "invalid_parameter", "message": f"Invalid {name} parameter"}}, 400
+    if path == "/api/v1/compare":
+        return {"error": {"code": "invalid_request", "message": "Comparison requires two release documents"}}, 400
+    if path == "/api/v1/export":
+        return {"error": {"code": "invalid_request", "message": "Export requires a format and collection"}}, 400
+    if path == "/api/v1/graphs/neighborhood":
+        node_id = query.get("id", [""])[0]
+        try:
+            depth = int(query.get("depth", ["1"])[0])
+            limit = int(query.get("limit", ["100"])[0])
+        except ValueError:
+            return {"error": {"code": "invalid_parameter", "message": "depth and limit must be integers"}}, 400
+        if not node_id or not 1 <= depth <= 3 or not 1 <= limit <= 500:
+            return {"error": {"code": "invalid_parameter", "message": "id is required, depth must be 1–3, and limit must be 1–500"}}, 400
+        edges = citation_intelligence.get("edges", [])
+        seen, frontier, selected = {node_id}, {node_id}, []
+        for _ in range(depth):
+            next_frontier = set()
+            for edge in edges:
+                source, target = edge.get("source_id"), edge.get("target_id")
+                if source in frontier and target not in seen or target in frontier and source not in seen:
+                    selected.append(edge)
+                    paper_ids = {paper.get("id") for paper in papers}
+                    next_frontier.update(({source, target} & paper_ids) - seen)
+            seen.update(next_frontier)
+            frontier = next_frontier
+            if not frontier or len(selected) >= limit:
+                break
+        selected = selected[:limit]
+        return {**citation_meta, "root_id": node_id, "depth": depth, "nodes": sorted(seen), "edges": selected}, 200
     if path == "/api/v1/citations/coverage":
         return {**citation_meta, "coverage": citation_intelligence.get("coverage")}, 200
     if path == "/api/v1/citations/flows":
@@ -91,6 +123,14 @@ def dispatch(path, query, data):
         results = [{"type": "topic", "id": t.get("id"), "label": t.get("name"), "field": t.get("field")} for t in found_topics]
         results += [{"type": "paper", "id": p.get("id"), "label": p.get("title"), "publication_year": p.get("publication_year")} for p in found_papers]
         return _page(results, query)
+    if path == "/api/v1/papers":
+        search = query.get("q", [""])[0].casefold()
+        field = query.get("field", [""])[0].casefold()
+        found = [paper for paper in papers
+                 if search in (paper.get("title") or "").casefold()
+                 and (not field or str(paper.get("field") or "").casefold() == field)]
+        found.sort(key=lambda paper: (-(paper.get("publication_year") or 0), paper.get("id", "")))
+        return _page(found, query)
 
     parts = path.strip("/").split("/")
     if len(parts) >= 4 and parts[:3] == ["api", "v1", "concepts"]:
